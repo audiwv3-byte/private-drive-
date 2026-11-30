@@ -125,7 +125,7 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
                     submitted_details = data.pop("details", None)
                     scoped = hashlib.sha256((str(uid)+":"+request_id).encode()).hexdigest()
                     source = environ.get("HTTP_X_PD_NATIVE_PLATFORM", "android")
-                    if source not in ("android", "ios"):
+                    if source not in ("android", "ios") and not (qa_booking and source == "website"):
                         raise ValueError("invalid native platform")
                     # Platform is client-reported metadata, never an authorization claim.
                     values = validated_order(dict(data, source=source, source_order_id=scoped))

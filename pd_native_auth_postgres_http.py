@@ -101,7 +101,7 @@ def reply(start_response, status, payload):
 
 def make_app(database_url, *, admin_phone=None, dispatcher_phone=None, pilot_phone=None,
              live=False, sms_test_phone=None, telegram_oidc=None,
-             start_sms=None, check_sms=None, clock=None):
+             start_sms=None, check_sms=None, clock=None, synthetic_sms=None):
     if not database_url or not database_url.startswith(("postgresql://", "postgres://")):
         raise ValueError("A private PostgreSQL DATABASE_URL is required")
     role_for_phone = native_phone_role_resolver(
@@ -112,6 +112,11 @@ def make_app(database_url, *, admin_phone=None, dispatcher_phone=None, pilot_pho
         if not (start_sms and check_sms):
             start_sms = start_sms or start_verification
             check_sms = check_sms or check_verification
+    if synthetic_sms is not None:
+        if live or telegram_oidc is not None or os.getenv("PD_QA42_LOCAL") != "YES" or (
+                os.getenv("PD_NATIVE_SMS_LIVE") != "NO"):
+            raise ValueError("Synthetic verification requires the isolated local kit")
+        start_sms, check_sms = synthetic_sms.start, synthetic_sms.check
     clock = clock or time.time
     initialize_database(database_url)
 
@@ -136,7 +141,7 @@ def make_app(database_url, *, admin_phone=None, dispatcher_phone=None, pilot_pho
         if method != "POST" or route not in (
                 "/native-auth/request-code", "/native-auth/verify-code"):
             return reply(start_response, "404 Not Found", {"error": "not_found"})
-        if not live:
+        if not live and synthetic_sms is None:
             return reply(start_response, "503 Service Unavailable",
                          {"error": "sms_disabled"})
         try:
@@ -154,20 +159,28 @@ def make_app(database_url, *, admin_phone=None, dispatcher_phone=None, pilot_pho
                 return reply(start_response, "400 Bad Request", {"error": "invalid_phone"})
             if sms_test_phone is not None and phone != sms_test_phone:
                 return reply(start_response, "403 Forbidden", {"error": "sms_number_not_enabled"})
+            if synthetic_sms is not None and phone not in synthetic_sms.phones:
+                return reply(start_response, "403 Forbidden", {"error": "sms_number_not_enabled"})
             try:
                 with psycopg.connect(database_url) as conn:
                     with conn.cursor() as cur:
                         # Lock all requests for a phone across processes, not just one worker.
                         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (phone,))
-                        cur.execute("""SELECT created_at FROM native_twilio_challenges
-                            WHERE phone=%s ORDER BY created_at DESC LIMIT 1""", (phone,))
+                        cur.execute("""SELECT created_at,consumed_at FROM native_twilio_challenges
+                            WHERE phone=%s ORDER BY created_at DESC,consumed_at DESC NULLS FIRST LIMIT 1""", (phone,))
                         recent = cur.fetchone()
-                        if recent and recent[0] > now - COOLDOWN:
+                        if recent and recent[0] > now - COOLDOWN and (
+                                synthetic_sms is None or not recent[1]):
                             return reply(start_response, "429 Too Many Requests",
                                          {"error": "try_later"})
+                        if synthetic_sms is not None:
+                            cur.execute("""UPDATE native_twilio_challenges SET consumed_at=%s
+                                WHERE phone=%s AND consumed_at IS NULL""", (now, phone))
                         try:
                             start_sms(phone, env=os.environ)
                         except (VerifyError, ValueError):
+                            if synthetic_sms is not None:
+                                conn.rollback()
                             return reply(start_response, "503 Service Unavailable",
                                          {"error": "sms_unavailable"})
                         challenge_id = secrets.token_urlsafe(32)

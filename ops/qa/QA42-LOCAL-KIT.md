@@ -16,3 +16,11 @@ python -m ops.qa.build_qa43_android --address <LAB_IPV4> --ca <PUBLIC_LAB_CA_PEM
 ```
 
 Verify the signed APK with Android `apksigner verify --verbose --print-certs` and check its manifest with `aapt dump badging`. The configured launcher label is PRIVATE DRIVE QA43, version 0.2.28, version code 2026112801. Package `lt.privatedrive.qa.booking.private_drive` installs separately from LOGIN 02.
+
+## QA44 phone sign-in and network packages
+
+Start the same isolated kit with `--qa44-phone-outbox /private/new-code-directory`. The directory must be new and outside the checkout. After the app requests a code, a QA operator reads the `passenger`, `pilot`, or `other_passenger` file for the corresponding fictional number listed in `ops/qa/qa42_mobile_login.py`. Request a new one-time code for each new sign-in. The server records sessions per account and accepts the existing pilot approval on return. The existing Mini App renders at `/miniapp`. The prelinked synthetic Telegram passenger (ID 101) and the phone passenger share order history and the dispatcher queue. The local kit accepts signed synthetic Telegram init data.
+
+Optionally add `--qa44-web-build /private/web-build` with the QA44 browser artifact extracted to that directory. Serve it from `/app/` on the same origin. Test the exact HTTPS host that the devices will use and have the QA certificate trusted on each device.
+
+The QA44 GitHub Actions workflow uses the repository variable `PD_QA44_HTTPS_ORIGIN` for Android, iOS and the website. Its build jobs require a verified QA44 `/health` with SMS and payments disabled and HTTP 401 from `/native-orders` without a session. Version 0.2.29 uses build number 2026113001. The Android package `lt.privatedrive.qa.qa44.private_drive` uses an ephemeral QA key. For updates over another build of this package, use the same QA key or use a separate test device. The iOS artifact is an unsigned arm64 device bundle. Apple QA signing is required for installation on an iPhone.

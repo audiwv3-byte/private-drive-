@@ -1,0 +1,167 @@
+name: QA44 phone sign-in and network packages
+on:
+  push:
+    branches: [qa/qa44-auth-orders]
+permissions:
+  contents: read
+env:
+  QA_ORIGIN: ${{ vars.PD_QA44_HTTPS_ORIGIN }}
+  QA_VERSION: '0.2.29'
+  QA_BUILD: '2026113001'
+jobs:
+  https-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated-test
+          POSTGRES_DB: private_drive_test
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d private_drive_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PD_QA42_LOCAL: 'YES'
+      PD_AUTH_TEST_DATABASE_URL: postgresql://postgres:isolated-test@127.0.0.1:5432/private_drive_test
+      PD_NATIVE_SMS_ISOLATED: 'YES'
+      PD_NATIVE_SMS_LIVE: 'NO'
+      PD_PAYMENT_MODE: disabled
+      PD_QA44_TEST_BROWSER: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-sms-render.txt flask pytest playwright
+      - run: sudo apt-get update && sudo apt-get install -y libnss3-tools
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q tests/test_qa44_network.py
+
+  network-origin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the live QA endpoint without test credentials
+        run: python3 -m ops.qa.check_qa44_origin "$QA_ORIGIN"
+
+  flutter-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+      - run: flutter pub get
+      - run: >-
+          flutter test --no-pub test/native_cabin_entry_test.dart test/native_orders_api_test.dart
+          test/native_pilot_orders_test.dart test/pd_http_api_test.dart test/qa43_checkout_test.dart
+          --dart-define=PD_QA43_NATIVE_BOOKING=true --dart-define=PD_ISOLATED_DEVICE_QA=true
+
+  android-web:
+    needs: [https-integration, network-origin, flutter-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+      - name: Prepare disposable Android and browser builds
+        run: |
+          flutter create --no-pub --platforms=android,web --org=lt.privatedrive.qa.qa44 --project-name=private_drive qa_app
+          cp -R flutter_app/lib/. qa_app/lib/
+          cp -R flutter_app/assets qa_app/assets
+          cp flutter_app/pubspec.yaml qa_app/
+          python3 ops/qa/prepare_android_release.py qa_app lt.privatedrive.qa.qa44.private_drive 'PRIVATE DRIVE QA44'
+          mkdir -p "$HOME/.android"
+          rm -f "$HOME/.android/debug.keystore"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=PRIVATE DRIVE QA44,O=QA,C=LT'
+      - name: Build against the same verified origin
+        working-directory: qa_app
+        run: |
+          flutter pub get
+          defines=(--dart-define="PD_NATIVE_AUTH_API_URL=$QA_ORIGIN" --dart-define=PD_QA44_NETWORK=true \
+            --dart-define=PD_ISOLATED_DEVICE_QA=true --dart-define=PD_QA43_NATIVE_BOOKING=true \
+            --dart-define="PD_QA_BUILD_LABEL=QA44 $QA_VERSION ($QA_BUILD)")
+          flutter build apk --release --no-pub --build-name="$QA_VERSION" --build-number="$QA_BUILD" "${defines[@]}"
+          flutter build web --release --no-pub --base-href /app/ "${defines[@]}"
+      - name: Check signature, package and build version
+        run: |
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          apk=qa_app/build/app/outputs/flutter-apk/app-release.apk
+          "$sdk/apksigner" verify --verbose --print-certs "$apk"
+          mkdir qa44-apk
+          "$sdk/aapt" dump badging "$apk" > qa44-apk/badging.txt
+          grep -F "name='lt.privatedrive.qa.qa44.private_drive' versionCode='$QA_BUILD' versionName='$QA_VERSION'" qa44-apk/badging.txt
+          grep -Fx "targetSdkVersion:'36'" qa44-apk/badging.txt
+          cp "$apk" qa44-apk/PRIVATE-DRIVE-QA44.apk
+          (cd qa44-apk && sha256sum PRIVATE-DRIVE-QA44.apk > SHA256SUMS)
+          test -s qa_app/build/web/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-drive-qa44-android-apk
+          path: qa44-apk/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-drive-qa44-website
+          path: qa_app/build/web/
+          if-no-files-found: error
+
+  ios-device:
+    needs: [https-integration, network-origin, flutter-tests]
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+      - name: Build the QA44 arm64 device package without signing
+        working-directory: flutter_app
+        run: |
+          python3 -c 'from pathlib import Path; p=Path("pubspec.yaml"); s=p.read_text(); old="  integration_test:\n    sdk: flutter\n"; assert s.count(old)==1; p.write_text(s.replace(old,""))'
+          flutter pub get
+          flutter build ios --release --no-codesign --no-pub --build-name="$QA_VERSION" --build-number="$QA_BUILD" \
+            --dart-define="PD_NATIVE_AUTH_API_URL=$QA_ORIGIN" --dart-define=PD_QA44_NETWORK=true \
+            --dart-define=PD_ISOLATED_DEVICE_QA=true --dart-define=PD_QA43_NATIVE_BOOKING=true \
+            --dart-define="PD_QA_BUILD_LABEL=QA44 $QA_VERSION ($QA_BUILD)"
+      - name: Verify and package the iPhoneOS bundle
+        run: |
+          app=flutter_app/build/ios/iphoneos/Runner.app
+          python3 ops/qa/check_ios_qa41_release.py "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$QA_VERSION"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist")" = "$QA_BUILD"
+          mkdir qa44-ios
+          ditto -c -k --keepParent "$app" qa44-ios/PRIVATE-DRIVE-QA44-iOS-UNSIGNED.zip
+          (cd qa44-ios && shasum -a 256 PRIVATE-DRIVE-QA44-iOS-UNSIGNED.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-drive-qa44-ios-device-unsigned
+          path: qa44-ios/
+          if-no-files-found: error

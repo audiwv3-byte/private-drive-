@@ -16,7 +16,9 @@ from werkzeug.serving import make_server
 from pd_native_auth_postgres_http import initialize_database
 from pd_qa25_wsgi import create_application
 
-def prepare(*, mobile_codes=None, dispatcher_password=None):
+def prepare(*, mobile_codes=None, dispatcher_password=None, phone_outbox=None, web_build=None):
+    if mobile_codes is not None and phone_outbox is not None:
+        raise ValueError("Select only one synthetic phone verification mode")
     if os.environ.get("PD_QA42_LOCAL") != "YES":
         raise RuntimeError("Explicit QA42 gate required")
     if os.environ.get("PD_AUTH_TEST_DATABASE_URL") != "postgresql://postgres:isolated-test@127.0.0.1:5432/private_drive_test":
@@ -30,6 +32,9 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
         if db.execute("SELECT count(*) FROM pg_tables WHERE schemaname='public'").fetchone()[0]:
             raise RuntimeError("Fresh disposable database required")
     initialize_database(dsn)
+
+    from ops.qa.qa42_mobile_login import ACCOUNTS, MobileLogin
+    phones = {identity: phone for phone, identity in ACCOUNTS.items()}
 
     now = int(time.time())
     tokens = {role: secrets.token_urlsafe(48) for role, marker in (
@@ -51,6 +56,9 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
             GRANT SELECT, INSERT ON public.pd_dispatch_orders,
                 public.pd_native_order_owners, public.pd_native_order_quotes TO qa39_cabin_api
         """)
+        if phone_outbox is not None:
+            db.execute("""GRANT UPDATE (status) ON public.pd_dispatch_orders TO qa39_cabin_api""")
+            db.execute("""GRANT SELECT, INSERT ON public.pd_telegram_order_owners TO qa39_cabin_api""")
         db.execute("""
             GRANT EXECUTE ON FUNCTION public.pd_validate_native_session(text,bigint),
                 public.pd_assign_native_order(uuid,text,text,bigint),
@@ -64,7 +72,8 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
         for identity, token in tokens.items():
             user_id = "qa39-" + identity
             role = "pilot" if identity == "pilot" else "passenger"
-            db.execute("INSERT INTO native_auth_users VALUES (%s,'phone',%s,0)", (user_id, user_id))
+            destination = phones[identity] if phone_outbox is not None else user_id
+            db.execute("INSERT INTO native_auth_users VALUES (%s,'phone',%s,0)", (user_id, destination))
             db.execute("INSERT INTO native_auth_roles VALUES (%s,%s)", (user_id, role))
             db.execute("""
                 INSERT INTO native_auth_sessions(token_hash,user_id,created_at,expires_at)
@@ -98,9 +107,15 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
         os.environ[key] = value
 
 
-    from pd_native_auth_postgres_http import session_request, reply
+    from pd_native_auth_postgres_http import make_app, session_request, reply
     from werkzeug.wrappers import Request
-    orders = create_application(qa_booking=True)
+    qa44 = phone_outbox is not None
+    links = {101: ("qa39-passenger", phones["passenger"])} if qa44 else None
+    orders = create_application(qa_booking=True, linked_passengers=links)
+    phone_auth = make_app(dsn, synthetic_sms=phone_outbox) if qa44 else None
+    if qa44:
+        from pd_native_identity_http import make_identity_app
+        orders = make_identity_app(orders, dsn, start_cleanup=False)
     web = None
     web_assets = ("/assets/pd-black-gold.css", "/pd-logo-transparent.png")
     if dispatcher_password is not None:
@@ -118,12 +133,19 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
                                        Path(request.path).name)
         if not register(web, SimpleNamespace(ADMIN_IDS=frozenset({201}), is_admin=lambda uid: uid==201)):
             raise RuntimeError("QA42 dispatcher initialization failed")
-    from ops.qa.qa42_mobile_login import MobileLogin
     login = MobileLogin(mobile_codes, tokens) if mobile_codes is not None else None
+    if web_build is not None and (not qa44 or not (Path(web_build) / "index.html").is_file()):
+        raise ValueError("A QA44 website build with index.html is required")
+
     def app(environ, start_response):
         req = Request(environ)
+        if qa44 and req.path == "/health" and req.method == "GET":
+            return reply(start_response, "200 OK", {"status": "ok", "qa_revision": "qa44",
+                "sms_enabled": False, "payments_enabled": False})
         if req.path in ("/native-auth/session", "/native-auth/sign-out") and req.method == "POST":
             return session_request(api_dsn, environ, start_response, req.path, int(time.time()))
+        if phone_auth is not None and req.path in ("/native-auth/request-code", "/native-auth/verify-code"):
+            return phone_auth(environ, start_response)
         if login is not None and req.path in ("/native-auth/request-code", "/native-auth/verify-code") and req.method == "POST":
             return login.handle(environ, start_response)
         if req.path.startswith("/native-auth/"):
@@ -133,6 +155,14 @@ def prepare(*, mobile_codes=None, dispatcher_password=None):
         if web is not None and (req.path in web_assets or req.path == "/dispatch"
                                 or req.path.startswith("/dispatch/")):
             return web(environ, start_response)
+        if web_build is not None and req.method in ("GET", "HEAD") and req.path.startswith("/app/"):
+            from werkzeug.exceptions import NotFound
+            from werkzeug.utils import send_from_directory
+            try:
+                response = send_from_directory(web_build, req.path[len("/app/"):] or "index.html", environ)
+            except NotFound as exc:
+                response = exc.get_response(environ)
+            return response(environ, start_response)
         return orders(environ, start_response)
 
     return app, tokens, telegram_token, csrf
@@ -150,14 +180,19 @@ def main():
     parser.add_argument("--cert", required=True)
     parser.add_argument("--key", required=True)
     parser.add_argument("--credentials", required=True)
+    parser.add_argument("--qa44-phone-outbox", type=Path)
+    parser.add_argument("--qa44-web-build", type=Path)
     args = parser.parse_args()
     ip = ipaddress.ip_address(args.bind)
     if ip.version != 4 or not (ip.is_loopback or any(ip in ipaddress.ip_network(n) for n in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"))):
         parser.error("Only explicit loopback or RFC1918 IPv4 bind allowed")
     from ops.qa.qa42_mobile_login import new_codes
-    codes = new_codes()
+    from ops.qa.qa44_phone_outbox import PhoneOutbox
+    outbox = PhoneOutbox(args.qa44_phone_outbox) if args.qa44_phone_outbox else None
+    codes = None if outbox else new_codes()
     dispatcher_password = secrets.token_urlsafe(24)
-    app, tokens, telegram_token, csrf = prepare(mobile_codes=codes, dispatcher_password=dispatcher_password)
+    app, tokens, telegram_token, csrf = prepare(mobile_codes=codes, dispatcher_password=dispatcher_password,
+        phone_outbox=outbox, web_build=args.qa44_web_build)
     values = {"auth_date":str(int(time.time())), "user":json.dumps({"id":201})}
     key = hmac.digest(b"WebAppData", telegram_token.encode(), "sha256")
     fields = "\n".join(f"{k}={v}" for k,v in sorted(values.items()))

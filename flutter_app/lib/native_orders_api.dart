@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:http/http.dart' as http;
 import 'pd_http_api.dart';
 import 'taxi_fare.dart';
@@ -65,6 +65,7 @@ class NativeOrdersApi {
         ..headers['Content-Type'] = 'application/json';
       if (payload != null) {
         request.headers['X-PD-Native-Platform'] =
+            kIsWeb && PdHttpApi.qa44Network ? 'website' :
             defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
         request.body = jsonEncode(payload);
       }

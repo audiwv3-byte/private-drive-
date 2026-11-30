@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 /// Callers supply only public HTTPS API endpoints; credentials are never added
 /// to URLs. Browser CORS policy is enforced by Safari/Chrome.
 class PdHttpApi {
+  static const qa44Network = bool.fromEnvironment('PD_QA44_NETWORK');
+  static const qa44BuildLabel = String.fromEnvironment('PD_QA_BUILD_LABEL');
   static const configuredOrigin = String.fromEnvironment('PD_NATIVE_AUTH_API_URL');
 
   static bool isSecureOrigin(String value) {

@@ -22,10 +22,12 @@ void main() {
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
-  Future<void> pumpEntry(WidgetTester tester, {String serverRole = 'passenger'}) async {
-    final client = MockClient((request) async => http.Response('{"status":"approved"}', 200));
+  Future<void> pumpEntry(WidgetTester tester, {String serverRole = 'passenger',
+      bool phoneFirst = false, String approval = 'approved'}) async {
+    final client = MockClient((request) async => http.Response('{"status":"$approval"}', 200));
     addTearDown(client.close);
     await tester.pumpWidget(MaterialApp(home: PdNativeCabinEntry(
+      phoneFirst: phoneFirst,
       signInBuilder: (_, role, authenticated) => Scaffold(
         body: Column(children: [Text('Sign in $role', key: const Key('entry-test-sign-in')),
           FilledButton(key: const Key('entry-test-authenticate'),
@@ -111,5 +113,24 @@ void main() {
     await tap(tester, 'pilot-identity-refresh');
     await skipPermissions(tester);
     expect(find.byType(PilotCabin), findsOneWidget);
+  });
+
+  testWidgets('QA44 pilot signs in first and existing approval skips the photo screen', (tester) async {
+    await pumpEntry(tester, serverRole: 'pilot', phoneFirst: true);
+    await tap(tester, 'entry-pilot');
+    expect(find.byKey(const Key('entry-test-sign-in')), findsOneWidget);
+    expect(find.byType(PdPilotIdentityNoticePage), findsNothing);
+    await tap(tester, 'entry-test-authenticate');
+    await skipPermissions(tester);
+    expect(find.byType(PdPilotIdentityNoticePage), findsNothing);
+    expect(find.byType(PilotCabin), findsOneWidget);
+  });
+
+  testWidgets('QA44 pilot without approval still needs the initial photo check', (tester) async {
+    await pumpEntry(tester, serverRole: 'pilot', phoneFirst: true, approval: 'unverified');
+    await tap(tester, 'entry-pilot');
+    await tap(tester, 'entry-test-authenticate');
+    expect(find.byType(PdPilotIdentityNoticePage), findsOneWidget);
+    expect(find.byType(PilotCabin), findsNothing);
   });
 }

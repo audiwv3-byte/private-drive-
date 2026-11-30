@@ -13,7 +13,7 @@ def active():
 def safe():
     return enabled() and os.getenv("PD_NATIVE_SMS_ISOLATED") == "YES" and os.getenv("PD_NATIVE_SMS_LIVE") == "NO"
 
-def telegram_order(uid, data):
+def telegram_order(uid, data, *, native_user_id=None):
     if not safe():
         return jsonify(error="orders_disabled"), 503
     if not isinstance(data, dict):
@@ -25,9 +25,12 @@ def telegram_order(uid, data):
         return jsonify(error="request_key_required"), 400
     scoped = hashlib.sha256((str(uid)+":"+key).encode()).hexdigest()
     try:
+        date = data.get("trip_date")
+        if native_user_id is not None and isinstance(date, str) and re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", date):
+            date = "-".join(reversed(date.split(".")))
         values = validated_order(dict(source="telegram_miniapp", source_order_id=scoped,
             **{"from":data.get("origin"),"to":data.get("destination")},
-            trip_date=data.get("trip_date"),trip_time=data.get("trip_time")))
+            trip_date=date,trip_time=data.get("trip_time")))
     except (ValueError, TypeError):
         return jsonify(error="invalid_order"), 400
     import json
@@ -45,6 +48,9 @@ def telegram_order(uid, data):
                 (oid,values[0],values[1],digest,*values[2:])).fetchone()
             if row and qa26:
                 db.execute("INSERT INTO public.pd_telegram_order_owners(order_id,telegram_id) VALUES (%s,%s)", (oid,uid))
+                if native_user_id is not None:
+                    db.execute("INSERT INTO public.pd_native_order_owners(order_id,user_id) VALUES (%s,%s)",
+                               (oid, native_user_id))
             if not row:
                 old = db.execute("""SELECT id,fingerprint,status FROM public.pd_dispatch_orders
                     WHERE source=%s AND source_order_id=%s""", values[:2]).fetchone()

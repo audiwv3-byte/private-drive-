@@ -27,10 +27,11 @@ const pdLocalQaEntryEnabled = !kIsWeb &&
 /// Cabin choice is navigation intent, never a server role grant.
 class PdNativeCabinEntry extends StatefulWidget {
   const PdNativeCabinEntry({super.key, required this.signInBuilder,
-    required this.identityApiBuilder, this.sessionStore});
+    required this.identityApiBuilder, this.sessionStore, this.phoneFirst = false});
   final PdSignInBuilder signInBuilder;
   final PdIdentityApi Function(PdNativeSession session) identityApiBuilder;
   final PdNativeSessionStore? sessionStore;
+  final bool phoneFirst;
   @override
   State<PdNativeCabinEntry> createState() => _PdNativeCabinEntryState();
 }
@@ -121,6 +122,16 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
       });
       return;
     }
+    if (widget.phoneFirst) {
+      _requestedRole = role;
+      final session = _activeSession;
+      if (session == null) {
+        setState(() { _message = null; _page = 'signin'; });
+      } else {
+        _authenticated(session);
+      }
+      return;
+    }
     setState(() {
       _requestedRole = role;
       _message = null;
@@ -137,7 +148,7 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
     if (!mounted || !session.active) return;
     final store = widget.sessionStore;
     if (store != null) {
-      final cabin = _requestedRole;
+      final cabin = widget.phoneFirst ? (session.canPilot ? 'pilot' : 'passenger') : _requestedRole;
       _changeSavedSession(() => store.save(session, cabin));
     }
     _openSession(session);
@@ -151,15 +162,29 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
     setState(() {
       _restoring = false;
       _session = session;
+      _message = null;
       if (_requestedRole == 'pilot' && session.canPilot) {
-        _page = 'photo';
-      } else if (_requestedRole == 'passenger') {
+        _page = widget.phoneFirst ? 'pilot-check' : 'photo';
+      } else if (_requestedRole == 'passenger' && (!widget.phoneFirst || session.role == 'passenger')) {
         _page = 'passenger';
       } else {
         _page = 'entry';
         _message = 'У аккаунта нет серверных прав для выбранного кабинета.';
       }
     });
+    if (_page == 'pilot-check') unawaited(_checkPilotApproval(session));
+  }
+
+  Future<void> _checkPilotApproval(PdNativeSession session) async {
+    String nextPage;
+    try {
+      final response = await widget.identityApiBuilder(session).status();
+      nextPage = response['status'] == 'approved' ? 'pilot' : 'photo';
+    } catch (_) {
+      nextPage = 'pilot-check-error';
+    }
+    if (!mounted || _activeSession != session || _page != 'pilot-check') return;
+    setState(() => _page = nextPage);
   }
   void _photoApproved() {
     if (_activeSession?.canPilot != true) return;
@@ -328,6 +353,16 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
         ),
       );
     }
+    if (_page == 'pilot-check' || _page == 'pilot-check-error') {
+      return Scaffold(
+        appBar: AppBar(leading: BackButton(onPressed: _entry)),
+        body: Center(child: _page == 'pilot-check'
+            ? const CircularProgressIndicator()
+            : TextButton(onPressed: session == null ? null : () => _openSession(session),
+                child: Text(tr('Повторить проверку доступа', 'Tikrinti prieigą dar kartą',
+                    'Retry access check')))),
+      );
+    }
     if (_page == 'photo') {
       return PopScope(canPop: false,
         onPopInvokedWithResult: (didPop, result) { if (!didPop) _entry(); },
@@ -399,6 +434,7 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
             const Text(pdLocalQaEntryEnabled
               ? String.fromEnvironment('PD_QA_BUILD_LABEL',
                 defaultValue: 'Внутренняя сборка')
+              : PdHttpApi.qa44Network ? PdHttpApi.qa44BuildLabel
               : 'Версия 0.2.27 · сборка 2026112103', key: Key('app-demo-version'),
               textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
           ]),

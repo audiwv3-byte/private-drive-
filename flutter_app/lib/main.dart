@@ -57,15 +57,17 @@ class PrivateDriveApp extends StatelessWidget {
       );
     }
     final entry = PdNativeCabinEntry(
+      phoneFirst: PdHttpApi.qa44Network,
       signInBuilder: (_, role, onAuthenticated) => NativeSignInScreen(
         allowGuestEntry: role == 'passenger',
+        phoneOnly: PdHttpApi.qa44Network,
         onAuthenticated: onAuthenticated,
       ),
       identityApiBuilder: (session) =>
           PdIdentityApi(baseUrl: apiBaseUrl, token: session.token),
-      sessionStore: !kIsWeb && apiBaseUrl.isNotEmpty &&
-          (defaultTargetPlatform == TargetPlatform.android ||
-           defaultTargetPlatform == TargetPlatform.iOS)
+      sessionStore: apiBaseUrl.isNotEmpty && (kIsWeb ? PdHttpApi.qa44Network :
+          defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)
           ? PdNativeSessionStore(apiBaseUrl) : null,
     );
     if (pdLocalQaEntryEnabled) return entry;
@@ -102,6 +104,7 @@ class NativeSignInScreen extends StatefulWidget {
     this.allowGuestEntry = true,
     this.onAuthenticated,
     this.telegramLauncher,
+    this.phoneOnly = false,
   });
 
   final String authApiUrl;
@@ -110,6 +113,7 @@ class NativeSignInScreen extends StatefulWidget {
   final bool allowGuestEntry;
   final ValueChanged<PdNativeSession>? onAuthenticated;
   final Future<bool> Function(Uri)? telegramLauncher;
+  final bool phoneOnly;
 
   @override
   State<NativeSignInScreen> createState() => _NativeSignInScreenState();
@@ -194,7 +198,10 @@ class _NativeSignInScreenState extends State<NativeSignInScreen> {
             'Проверь номер: укажи код страны, например +370, и номер телефона.',
             'Patikrink numerį. Įvesk šalies kodą, pavyzdžiui, +370, ir telefono numerį.',
             'Check your number. Include the country code, such as +370.'),
-        'sms_number_not_enabled' => tr(
+        'sms_number_not_enabled' => widget.phoneOnly
+            ? tr('Выбери номер тестового аккаунта.', 'Pasirink bandomosios paskyros numerį.',
+                'Use a test account phone number.')
+            : tr(
             'Этот номер не включён в SMS-тест. Можно войти через Telegram.',
             'Šis numeris neįtrauktas į SMS testą. Gali prisijungti per „Telegram“.',
             'This number is not enabled for SMS testing. You can sign in with Telegram.'),
@@ -560,13 +567,16 @@ class _NativeSignInScreenState extends State<NativeSignInScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                Text(tr('Войди через Telegram или SMS',
+                Text(widget.phoneOnly
+                    ? tr('Войди по номеру телефона', 'Prisijunk telefono numeriu',
+                        'Sign in with your phone number')
+                    : tr('Войди через Telegram или SMS',
                     'Prisijunk per „Telegram“ arba SMS žinute',
                     'Sign in with Telegram or SMS'),
                     textAlign: TextAlign.center),
                 const SizedBox(height: 8),
                 Text(
-                  tr('Версия 0.2.27 · сборка 2026112103',
+                  widget.phoneOnly ? PdHttpApi.qa44BuildLabel : tr('Версия 0.2.27 · сборка 2026112103',
                       'Versija 0.2.27 · 2026112103 leidimas',
                       'Version 0.2.27 · build 2026112103'),
                   key: const Key('app-demo-version'),
@@ -683,8 +693,8 @@ class _NativeSignInScreenState extends State<NativeSignInScreen> {
                         ? null : requestCode,
                     child: Text(tr('Получить код', 'Gauti kodą', 'Get code')),
                   ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
+                  if (!widget.phoneOnly) const SizedBox(height: 8),
+                  if (!widget.phoneOnly) OutlinedButton.icon(
                     key: const Key('native-telegram-start'),
                     onPressed: busy || widget.authApiUrl.isEmpty || !_acknowledgedLegal
                         ? null : _startTelegram,

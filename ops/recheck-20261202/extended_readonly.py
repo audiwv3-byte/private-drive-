@@ -62,6 +62,24 @@ def main():
     response=read_api('/files/path'+PROJECT+'miniapp_server.py')
     server=response.content.decode('utf-8-sig')
     sources={'miniapp_server.py':server}
+    # PythonAnywhere's domain WSGI file can mount a separate cabinet application.
+    wsgi_path='/var/www/wilsonpark_pythonanywhere_com_wsgi.py'
+    wsgi=read_api('/files/path'+wsgi_path,optional=True)
+    wsgi_text=wsgi.content.decode('utf-8-sig') if wsgi is not None else ''
+    if wsgi_text:
+        sources['hosting_wsgi.py']=wsgi_text
+        result['private_wsgi_source']=wsgi_text if len(wsgi_text)<10000 else 'TOO_LARGE'
+    inventory=read_api('/files/tree/?'+urllib.parse.urlencode({'path':PROJECT})).json()
+    assert isinstance(inventory,list)
+    source_paths=[]
+    for item in inventory:
+        path=PurePosixPath(str(item))
+        if path.parent==PurePosixPath(PROJECT) and path.suffix=='.py' and re.search(r'dispatch|portal|cabinet|driver|pilot|web',path.name,re.I):source_paths.append(str(path))
+    result['cabinet_source_files_in_project']=sorted(source_paths)
+    for path in sorted(source_paths)[:14]:
+        response=read_api('/files/path'+path)
+        sources[PurePosixPath(path).name]=response.content.decode('utf-8-sig')
+    result['wsgi_referenced_paths']=sorted({node.value for node in ast.walk(ast.parse(wsgi_text)) if isinstance(node,ast.Constant) and isinstance(node.value,str) and node.value.startswith('/home/wilsonpark/') and len(node.value)<300}) if wsgi_text else []
     selected=set()
     pending=imported_modules(ast.parse(server))
     for _ in range(2):
@@ -92,8 +110,7 @@ def main():
             snippets[filename+':'+node.name]=text
             snippet_budget-=len(text)
     result['private_function_excerpts']=snippets
-    tree_response=read_api('/files/tree/?'+urllib.parse.urlencode({'path':PROJECT}))
-    listing=tree_response.json()
+    listing=inventory
     assert isinstance(listing,list),'Unexpected file inventory shape'
     result['file_inventory_may_be_truncated']=len(listing)>=1000
     candidates=[]

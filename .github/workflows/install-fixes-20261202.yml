@@ -37,3 +37,9 @@ jobs:
           PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
           PD_FIX_MODE: preflight
         run: python ops/fixes-20261202/deploy_fixes.py
+      - name: Back up, install approved fixes and verify public application
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PD_FIX_MODE: apply
+          PD_FIX_AUTHORISATION: INSTALL_CABINET_AND_NOTICE_FIX_20261202
+        run: python ops/fixes-20261202/deploy_fixes.py

@@ -13,7 +13,7 @@ concurrency:
 jobs:
   verify-and-update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PD_ACORN: /tmp/pd-wording/node_modules/acorn
       PD_PARSE5: /tmp/pd-wording/node_modules/parse5
@@ -33,6 +33,7 @@ jobs:
           node ops/driver-update-20261202/test_wording.cjs
           node ops/driver-update-20261202/test_fixes.cjs
           python ops/driver-update-20261202/test_wording.py
+          python ops/driver-update-20261202/test_deploy_reload.py
           python -m py_compile ops/driver-update-20261202/driver_wording.py ops/driver-update-20261202/deploy_driver_update.py
       - name: Check exact display changes on current application sources
         env:

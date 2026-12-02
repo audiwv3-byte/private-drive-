@@ -1,0 +1,29 @@
+name: PRIVATE DRIVE - diagnose driver display source
+on:
+  push:
+    branches: [fix/prelaunch-registration-notices-20261109]
+    paths:
+      - ops/driver-diagnostic-20261202/diagnose_driver_wording.py
+      - .github/workflows/driver-diagnostic-20261202.yml
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PD_ACORN: /tmp/pd-wording/node_modules/acorn
+      PD_PARSE5: /tmp/pd-wording/node_modules/parse5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install requests cryptography
+      - run: npm install --prefix /tmp/pd-wording acorn@8.15.0 parse5@8.0.0
+      - env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+        run: python ops/driver-diagnostic-20261202/diagnose_driver_wording.py

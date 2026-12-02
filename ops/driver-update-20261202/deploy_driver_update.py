@@ -8,7 +8,7 @@ import requests
 HERE=Path(__file__).resolve().parent
 MODE=os.environ.get('PD_DRIVER_MODE');assert MODE in ('preflight','apply')
 if MODE=='apply':assert os.environ.get('PD_DRIVER_AUTHORISATION')=='DRIVER_WORDING_AND_PERSONAL_PHOTO_20261202'
-VERSION='20261202-driver-photo-v3'
+VERSION='20261202-driver-photo-v4'
 DOMAIN='/webapps/wilsonpark.pythonanywhere.com/'
 last=0.0
 def call(method,path,**kwargs):
@@ -63,7 +63,7 @@ else:
  web_inventory=call('GET','/files/tree/?'+urllib.parse.urlencode({'path':release})).json()
  for value in web_inventory:
   path=PurePosixPath(str(value))
-  if path.parent==release_root and path.name in {'pd_dispatcher_production_wsgi.py','pd_web_dispatcher.py','pd_pilot_qa_intake.py','pd_dispatch_accounts.py','pd_dispatch_persistent.py','pd_live_pilot_map.py','pd_site_analytics.py','pd_unified_accounts_schema.py'}:candidates.add(str(path))
+  if path.parent==release_root and path.name in {'pd_dispatcher_production_wsgi.py','pd_web_dispatcher.py','pd_pilot_qa_intake.py','pd_dispatch_accounts.py','pd_dispatch_persistent.py','pd_live_pilot_map.py','pd_site_analytics.py','pd_unified_accounts_schema.py','pd_pilot_registration.html','pd_dispatcher_dashboard.html','pd_dispatcher_mapbox.html'}:candidates.add(str(path))
  original={};planned={};counts=[]
  for number,path in enumerate(sorted(candidates),1):
   data=get(path);source=data.decode('utf-8-sig')
@@ -114,7 +114,7 @@ try:
  else:raise RuntimeError('Updated site not confirmed')
  for endpoint in ('/','/pilot-registration','/dispatch/login','/privacy','/driver-privacy'):
   response=public.get(site+endpoint,timeout=25);assert response.status_code==200,'Public entry page unavailable'
-  assert not re.search(r'(?<![А-Яа-я])пилот(?:а|у|ом|е|ы|ов|ам|ами|ах)?(?![А-Яа-я])',re.sub(r'<script\b[^>]*>[\s\S]*?</script>|<style\b[^>]*>[\s\S]*?</style>','',response.text,flags=re.I),re.I),'Old visible Russian display term remains'
+  assert not re.search(r'(?<![А-Яа-я])пилот(?:а|у|ом|е|ы|ов|ам|ами|ах)?(?![А-Яа-я])',re.sub(r'<script\b[^>]*>[\s\S]*?</script>|<style\b[^>]*>[\s\S]*?</style>','',response.text,flags=re.I),re.I),'Old visible Russian display term remains: '+endpoint
  response=public.get(site+'/assets/pd-registration.js?v='+VERSION,timeout=25)
  assert response.status_code==200 and sha(response.content)==sha(planned[PROJECT+'pd_registration.js']),'Cabinet asset mismatch'
  assert 'Кабинет водителя' in response.text and 'pd-pilot-identity-photo' in response.text

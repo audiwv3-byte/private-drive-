@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {literal,javascript,html,prose}=require('./driver_wording.cjs');
+assert.equal(prose('Пилот назначен. Нет пилотов. Карточка пилота. С пилотом.'),'Водитель назначен. Нет водителей. Карточка водителя. С водителем.');
+assert.equal(prose('Pilot assigned. No approved pilots. Piloto kortelė.'),'Driver assigned. No approved drivers. Vairuotojo kortelė.');
+assert.equal(literal('pilot'),'pilot');assert.equal(literal('pilots'),'pilots');
+assert.equal(literal('/dispatch/qa-pilot-applications'),'/dispatch/qa-pilot-applications');
+assert.equal(literal('pd-pilot-cabinet'),'pd-pilot-cabinet');
+const js=`const role='pilot';const pilots={pilots:[]};if(role==='pilot')show('Пилот назначен');const card='Pilot card';const template=\`<div class="pd-pilot-cabinet" data-role="pilot">Карточка пилота</div>\`;`;
+const out=javascript(js);assert(out.includes("role='pilot'"));assert(out.includes('pilots={pilots:[]}'));assert(out.includes("role==='pilot'"));assert(out.includes('Водитель назначен'));assert(out.includes('Driver card'));assert(out.includes('data-role="pilot"'));assert(out.includes('Карточка водителя'));
+const page='<h1>Регистрация пилота</h1><a href="/pilot-registration">Стать пилотом</a><script>const role="pilot";const h="Pilot card";</script><img alt="Фото пилота" id="pilot" src="/pilot.png">';
+const converted=html(page);assert(converted.includes('Регистрация водителя'));assert(converted.includes('Стать водителем'));assert(converted.includes('href="/pilot-registration"'));assert(converted.includes('const role="pilot"'));assert(converted.includes('Driver card'));assert(converted.includes('alt="Фото водителя"'));assert(converted.includes('id="pilot"'));assert(converted.includes('src="/pilot.png"'));
+console.log('PASS wording: RU/EN/LT display text changes; role values, keys, IDs and routes preserved');

@@ -1,0 +1,41 @@
+name: PRIVATE DRIVE - driver wording and identity photo
+on:
+  push:
+    branches: [fix/prelaunch-registration-notices-20261109]
+    paths:
+      - ops/driver-update-20261202/**
+      - .github/workflows/driver-update-20261202.yml
+permissions:
+  contents: read
+concurrency:
+  group: private-drive-production-files
+  cancel-in-progress: false
+jobs:
+  verify-and-update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PD_ACORN: /tmp/pd-wording/node_modules/acorn
+      PD_PARSE5: /tmp/pd-wording/node_modules/parse5
+      PD_JSDOM: /tmp/pd-wording/node_modules/jsdom
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install requests cryptography
+      - run: npm install --prefix /tmp/pd-wording acorn@8.15.0 parse5@8.0.0 jsdom@31.0.0
+      - name: Test driver display copy, identity photo and access behavior
+        run: |
+          node ops/driver-update-20261202/test_wording.cjs
+          node ops/driver-update-20261202/test_fixes.cjs
+          python ops/driver-update-20261202/test_wording.py
+          python -m py_compile ops/driver-update-20261202/driver_wording.py ops/driver-update-20261202/deploy_driver_update.py
+      - name: Check exact display changes on current application sources
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PD_DRIVER_MODE: preflight
+        run: python ops/driver-update-20261202/deploy_driver_update.py

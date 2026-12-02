@@ -40,6 +40,18 @@ def imported_modules(tree):
             names.add(node.module)
     return names
 
+def static_path(node,known):
+    """Resolve literal pathlib expressions without executing hosting code."""
+    if isinstance(node,ast.Constant) and isinstance(node.value,str):return PurePosixPath(node.value)
+    if isinstance(node,ast.Name):return known.get(node.id)
+    if isinstance(node,ast.BinOp) and isinstance(node.op,ast.Div):
+        left=static_path(node.left,known);right=static_path(node.right,known)
+        return left/right if left is not None and right is not None else None
+    if isinstance(node,ast.Call):
+        if isinstance(node.func,ast.Name) and node.func.id=='Path' and len(node.args)==1:return static_path(node.args[0],known)
+        if isinstance(node.func,ast.Attribute) and node.func.attr=='home' and isinstance(node.func.value,ast.Name) and node.func.value.id=='Path':return PurePosixPath('/home/wilsonpark')
+    return None
+
 def source_summary(source):
     tree=ast.parse(source)
     paths=[];db_names=set();auth_functions=[];db_expressions={}
@@ -69,6 +81,40 @@ def main():
     if wsgi_text:
         sources['hosting_wsgi.py']=wsgi_text
         result['private_wsgi_source']=wsgi_text if len(wsgi_text)<10000 else 'TOO_LARGE'
+    extra_directories=set()
+    if wsgi_text:
+        wsgi_tree=ast.parse(wsgi_text);known={}
+        for node in wsgi_tree.body:
+            if isinstance(node,ast.Assign):
+                value=static_path(node.value,known)
+                if value is not None:
+                    for target in node.targets:
+                        if isinstance(target,ast.Name):known[target.id]=value
+        release=known.get('_pd_release')
+        owner_state=known.get('_pd_config')
+        if release is not None and release.is_relative_to('/home/wilsonpark'):
+            listing=read_api('/files/tree/?'+urllib.parse.urlencode({'path':str(release)})).json()
+            py_paths=[]
+            for item in listing:
+                path=PurePosixPath(str(item))
+                if path.is_relative_to(release) and path.suffix=='.py' and not any(re.search(r'cache|venv|test',part,re.I) for part in path.relative_to(release).parts):py_paths.append(path)
+            result['dedicated_release_source_paths']=[str(path) for path in sorted(py_paths)]
+            for path in sorted(py_paths)[:20]:
+                response=read_api('/files/path'+str(path))
+                sources['cabinet_release/'+str(path.relative_to(release))]=response.content.decode('utf-8-sig')
+        if owner_state is not None and owner_state.is_relative_to('/home/wilsonpark'):
+            extra_directories.add(owner_state)
+            # Read only a data-directory setting, never password, token or MFA files.
+            for node in ast.walk(wsgi_tree):
+                if not isinstance(node,ast.Dict):continue
+                for key,value in zip(node.keys,node.values):
+                    if not(isinstance(key,ast.Constant) and key.value in ('DATA_DIR','DATA_PATH','DB_PATH','DATABASE_PATH') and isinstance(value,ast.Constant) and isinstance(value.value,str)):continue
+                    setting=read_api('/files/path'+str(owner_state/value.value),optional=True)
+                    if setting is not None:
+                        candidate=PurePosixPath(setting.text.strip())
+                        if candidate.is_absolute() and candidate.is_relative_to('/home/wilsonpark'):
+                            extra_directories.add(candidate.parent if candidate.suffix in ('.db','.sqlite','.sqlite3') else candidate)
+    result['cabinet_data_directories']=[str(path) for path in sorted(extra_directories)]
     inventory=read_api('/files/tree/?'+urllib.parse.urlencode({'path':PROJECT})).json()
     assert isinstance(inventory,list)
     source_paths=[]
@@ -121,6 +167,13 @@ def main():
         relative=path.relative_to(base)
         if any(re.search(r'backup|snapshot|venv|cache',part,re.I) for part in relative.parts):continue
         candidates.append(str(path))
+    for directory in sorted(extra_directories):
+        other_listing=read_api('/files/tree/?'+urllib.parse.urlencode({'path':str(directory)})).json()
+        if not isinstance(other_listing,list):continue
+        for item in other_listing:
+            path=PurePosixPath(str(item))
+            if path.is_relative_to(directory) and path.suffix in ('.db','.sqlite','.sqlite3') and not any(re.search(r'backup|snapshot|cache',part,re.I) for part in path.relative_to(directory).parts):
+                candidates.append(str(path))
     result['additional_databases']={}
     with tempfile.TemporaryDirectory(prefix='pd-cabinet-readonly-') as folder:
         for index,path in enumerate(sorted(set(candidates))):

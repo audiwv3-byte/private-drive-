@@ -1,0 +1,14 @@
+[
+  {
+    "file": "pd_registration.js",
+    "public_path": "/assets/pd-registration.js",
+    "before_sha256": "32a1069149210e6668040043aced97e4814cd613557f1f242fc467ee4f14dc0f",
+    "after_sha256": "047fad1f1a1384b35011030cd9dbeba0bc4d5f7997e93c21ac4805d3fa2e6e8d"
+  },
+  {
+    "file": "pd_passenger_notices.js",
+    "public_path": "/assets/pd-passenger-notices-v5.js",
+    "before_sha256": "8e3adc750133e0a912ddcb2f4febc11b8b628386c45ace60ebed476df7f08d10",
+    "after_sha256": "f4a766f3b0421a0f747b7a8a099bf79cec31404b0525a7714f3be6728c7742cc"
+  }
+]

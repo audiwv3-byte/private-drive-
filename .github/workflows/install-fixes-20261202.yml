@@ -1,0 +1,39 @@
+name: PRIVATE DRIVE - pilot cabinet and notice fixes
+on:
+  push:
+    branches: [fix/prelaunch-registration-notices-20261109]
+    paths:
+      - ops/fixes-20261202/**
+      - .github/workflows/install-fixes-20261202.yml
+permissions:
+  contents: read
+concurrency:
+  group: private-drive-production-files
+  cancel-in-progress: false
+jobs:
+  check-and-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install requests cryptography jinja2
+      - run: npm install --prefix /tmp/pd-ui-tests jsdom@31.0.0
+      - name: Check release JavaScript and regression scenarios
+        env:
+          PD_JSDOM: /tmp/pd-ui-tests/node_modules/jsdom
+        run: |
+          node --check ops/fixes-20261202/release/pd_registration.js
+          node --check ops/fixes-20261202/release/pd_passenger_notices.js
+          node ops/fixes-20261202/test_fixes.cjs
+          python -m py_compile ops/fixes-20261202/deploy_fixes.py
+      - name: Verify unchanged server sources and prepare exact update
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PD_FIX_MODE: preflight
+        run: python ops/fixes-20261202/deploy_fixes.py

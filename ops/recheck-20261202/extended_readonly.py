@@ -1,0 +1,145 @@
+"""Owner-approved read-only cabinet audit. Private results are encrypted locally.
+
+No application modules are imported, no login is attempted, no application writes,
+console input, payment calls, or messages are performed. Only GET is used on the
+hosting API; SQLite copies are opened read-only in an ephemeral runner directory.
+"""
+import ast
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sqlite3
+import sys
+import tempfile
+import time
+import urllib.parse
+
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'prelaunch-20261109'))
+from inspect_reset import HOST, PROJECT, session, encrypt
+
+last_file_request=0.0
+def read_api(path,optional=False):
+    global last_file_request
+    if path.startswith('/files/path'):
+        time.sleep(max(0,1.65-(time.monotonic()-last_file_request)))
+        last_file_request=time.monotonic()
+    response=session.get(HOST+path,timeout=35)
+    if optional and response.status_code==404:
+        return None
+    if response.status_code!=200:
+        raise RuntimeError('Read-only hosting request failed: HTTP '+str(response.status_code))
+    return response
+
+def imported_modules(tree):
+    names=set()
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            names.update(item.name for item in node.names if item.name.startswith('pd_'))
+        elif isinstance(node,ast.ImportFrom) and node.module and node.module.startswith('pd_'):
+            names.add(node.module)
+    return names
+
+def source_summary(source):
+    tree=ast.parse(source)
+    paths=[];db_names=set();auth_functions=[];db_expressions={}
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr in ('route','get','post','put','patch','delete') and node.args and isinstance(node.args[0],ast.Constant) and isinstance(node.args[0].value,str) and node.args[0].value.startswith('/'):
+            paths.append(node.args[0].value)
+        if isinstance(node,ast.Constant) and isinstance(node.value,str) and re.fullmatch(r'[A-Za-z_0-9][A-Za-z_0-9.-]*\.(?:db|sqlite|sqlite3)',node.value):
+            db_names.add(node.value)
+        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and re.search(r'auth|login|require|role|profile|document|driver|pilot|session',node.name,re.I):
+            auth_functions.append(node.name)
+        if isinstance(node,ast.Assign):
+            for target in node.targets:
+                if isinstance(target,ast.Name) and re.search(r'(?:^|_)(?:DB|DATABASE)(?:$|_)',target.id):
+                    expression=ast.get_source_segment(source,node.value)
+                    if expression and len(expression)<400:db_expressions[target.id]=expression
+    return dict(routes=sorted(set(paths)),database_names=sorted(db_names),access_and_profile_functions=sorted(set(auth_functions)),database_expressions=db_expressions),db_names,tree
+
+def main():
+    result={'checked_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'hosting_writes':0,'login_attempts':0,'payment_calls':0}
+    response=read_api('/files/path'+PROJECT+'miniapp_server.py')
+    server=response.content.decode('utf-8-sig')
+    sources={'miniapp_server.py':server}
+    selected=set()
+    pending=imported_modules(ast.parse(server))
+    for _ in range(2):
+        names=sorted(name for name in pending-selected if re.fullmatch(r'pd_[A-Za-z_0-9]+',name) and re.search(r'dispatch|portal|web|cabinet|paypal|paysend|telegram|role',name))
+        if not names:break
+        for name in names:
+            selected.add(name)
+            response=read_api('/files/path'+PROJECT+name+'.py',optional=True)
+            if response is not None:
+                source=response.content.decode('utf-8-sig')
+                sources[name+'.py']=source
+                pending.update(imported_modules(ast.parse(source)))
+    result['source_inventory']={}
+    referenced_db_names=set()
+    snippets={};snippet_budget=18000
+    for filename,source in sources.items():
+        summary,names,tree=source_summary(source)
+        summary['sha256']=hashlib.sha256(source.encode()).hexdigest()
+        result['source_inventory'][filename]=summary
+        referenced_db_names.update(names)
+        if filename=='miniapp_server.py':continue
+        for node in ast.walk(tree):
+            if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or not re.search(r'auth|login|required|require_|profile|document|pilot|driver',node.name,re.I):continue
+            text=ast.get_source_segment(source,node)
+            if not text or len(text)>4000 or len(text)>snippet_budget:continue
+            # Do not transmit possible hard-coded credentials even inside ciphertext.
+            if re.search(r'(?:sk_live_|sk_test_|whsec_|[0-9]{6,12}:[A-Za-z0-9_-]{20,})',text):continue
+            snippets[filename+':'+node.name]=text
+            snippet_budget-=len(text)
+    result['private_function_excerpts']=snippets
+    tree_response=read_api('/files/tree/?'+urllib.parse.urlencode({'path':PROJECT}))
+    listing=tree_response.json()
+    assert isinstance(listing,list),'Unexpected file inventory shape'
+    result['file_inventory_may_be_truncated']=len(listing)>=1000
+    candidates=[]
+    base=PurePosixPath(PROJECT)
+    for item in listing:
+        path=PurePosixPath(str(item))
+        if not path.is_relative_to(base) or path.name in ('users.db','orders.db') or path.name not in referenced_db_names:continue
+        relative=path.relative_to(base)
+        if any(re.search(r'backup|snapshot|venv|cache',part,re.I) for part in relative.parts):continue
+        candidates.append(str(path))
+    result['additional_databases']={}
+    with tempfile.TemporaryDirectory(prefix='pd-cabinet-readonly-') as folder:
+        for index,path in enumerate(sorted(set(candidates))):
+            detail={}
+            wal=read_api('/files/path'+path+'-wal',optional=True)
+            if wal is not None and wal.content:
+                detail['not_read_reason']='active_WAL_requires_consistent_snapshot'
+                result['additional_databases'][path]=detail;continue
+            response=read_api('/files/path'+path)
+            content=response.content
+            if not content.startswith(b'SQLite format 3\x00'):
+                detail['not_read_reason']='not_SQLite';result['additional_databases'][path]=detail;continue
+            if read_api('/files/path'+path).content!=content:
+                detail['not_read_reason']='database_changed_during_read';result['additional_databases'][path]=detail;continue
+            local=Path(folder)/(str(index)+'.db');local.write_bytes(content)
+            connection=sqlite3.connect(local.as_uri()+'?mode=ro',uri=True)
+            try:
+                connection.execute('PRAGMA query_only=ON')
+                detail['integrity_ok']=connection.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+                detail['tables']={}
+                tables=[row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name!='sqlite_sequence'")]
+                for table in tables:
+                    if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',table):continue
+                    columns=[row[1] for row in connection.execute('PRAGMA table_info('+table+')')]
+                    counts={'count':connection.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],'columns':columns}
+                    if 'role' in columns:
+                        roles={}
+                        for role,count in connection.execute('SELECT role,COUNT(*) FROM '+table+' GROUP BY role'):
+                            key=role if role in ('admin','dispatcher','driver','pilot','passenger') else 'other'
+                            roles[key]=roles.get(key,0)+count
+                        counts['role_counts']=roles
+                    detail['tables'][table]=counts
+            finally:connection.close()
+            result['additional_databases'][path]=detail
+    result['unlocated_referenced_database_names']=sorted(referenced_db_names-{'users.db','orders.db'}-{PurePosixPath(path).name for path in candidates})
+    encrypt(result)
+    print('EXTENDED_READONLY_DONE hosting_writes=0 login_attempts=0 payment_calls=0 private_results_encrypted=true')
+
+if __name__=='__main__':main()

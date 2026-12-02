@@ -1,0 +1,25 @@
+name: PRIVATE DRIVE - extended cabinet read-only audit
+on:
+  push:
+    branches: [fix/prelaunch-registration-notices-20261109]
+    paths:
+      - ops/recheck-20261202/extended_readonly.py
+      - .github/workflows/extended-cabinets-20261202.yml
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install requests cryptography
+      - name: Parse audit script without running application modules
+        run: python -m py_compile ops/recheck-20261202/extended_readonly.py
+      - name: Read current cabinet code and databases with encrypted private results
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+        run: python ops/recheck-20261202/extended_readonly.py

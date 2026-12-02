@@ -1,0 +1,39 @@
+name: PRIVATE DRIVE - UAT12 participant onboarding
+on:
+  push:
+    branches: [fix/prelaunch-registration-notices-20261109]
+    paths:
+      - ops/uat12-20261202/**
+      - .github/workflows/uat12-onboarding-20261202.yml
+permissions:
+  contents: read
+concurrency:
+  group: private-drive-production-files
+  cancel-in-progress: false
+jobs:
+  check-and-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PD_JSDOM: /tmp/pd-uat12/node_modules/jsdom
+      PD_CABINET_FILE: ops/uat12-20261202/cohort-cabinet.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install requests cryptography
+      - run: npm install --prefix /tmp/pd-uat12 jsdom@31.0.0
+      - name: Verify new driver onboarding, dispatcher access and existing profile behavior
+        run: |
+          node ops/uat12-20261202/test_cohort.cjs
+          node ops/uat12-20261202/test_fixes.cjs
+          python -m py_compile ops/uat12-20261202/deploy_cohort.py
+      - name: Back up, install approved participant UI and verify application
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PD_UAT12_AUTHORISATION: PREPARE_1_DISPATCHER_3_DRIVERS_8_PASSENGERS
+        run: python ops/uat12-20261202/deploy_cohort.py

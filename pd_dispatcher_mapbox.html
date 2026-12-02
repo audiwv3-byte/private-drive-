@@ -74,6 +74,24 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 .activity-chart{display:block;width:100%;height:auto;touch-action:pan-y}
 .activity-chart text{fill:#b9bbc4;font:14px system-ui}
 .activity-range{width:100%;accent-color:#d8b576}
+
+.revenue-meter{margin:12px 0;padding:12px;border:1px solid #494235;border-radius:12px;background:#161514}
+.revenue-meter h3{margin:0 0 8px;color:#ffe0a2}
+.revenue-periods{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.revenue-wheels{display:flex;align-items:center;gap:2px;white-space:nowrap;font:700 clamp(1.05rem,3.8vw,1.55rem)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.revenue-wheel{position:relative;display:grid;place-items:center;overflow:hidden;width:1.04em;height:1.38em;border-radius:4px;background:linear-gradient(#121311,#30302b 48%,#151613 53%,#21211d);color:#fff3d4;box-shadow:inset 0 0 0 1px #494435}
+.revenue-wheel.cents{background:linear-gradient(#3a2a12,#685024 48%,#423017 53%,#322410);color:#ffe0a2}
+.revenue-wheel i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal}
+.revenue-wheel::after{content:'';position:absolute;inset:50% 0 auto;border-top:1px solid #08080855;pointer-events:none}
+.revenue-currency{color:#d8b576;margin-left:4px}
+.revenue-accessible{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+
+.payment-qa{margin:12px 0 0;border-top:1px solid #494235;padding:10px 0 0}
+.payment-qa summary{cursor:pointer;color:#ffe0a2;font-weight:700}
+.payment-qa form{display:grid;gap:8px;margin-top:8px}
+.payment-qa input,.payment-qa textarea{box-sizing:border-box;width:100%;padding:6px;color:inherit;background:#211e19;border:1px solid #494235;border-radius:4px;font:inherit}
+.payment-qa output{display:block;color:#ffe0a2}
+.payment-qa li{margin:6px 0;overflow-wrap:anywhere}
 </style></head>
 <body>
 <header>
@@ -118,6 +136,38 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
   <div class="stat"><b id="countOnline">—</b><span>На линии</span></div>
   <button class="stat stat-link" type="button" data-stat-filter="done" aria-pressed="false"><b id="countDone">—</b><span>История</span></button>
 </div>
+<section class="revenue-meter" aria-labelledby="pdRevenueTitle">
+  <h3 id="pdRevenueTitle">Поступления</h3>
+  <div id="pdRevenuePeriods" class="revenue-periods" role="group" aria-label="Период поступлений">
+    <button class="tab active" type="button" data-revenue-period="today" aria-pressed="true">Сегодня</button>
+    <button class="tab" type="button" data-revenue-period="week" aria-pressed="false">Неделя</button>
+    <button class="tab" type="button" data-revenue-period="month" aria-pressed="false">Месяц</button>
+  </div>
+  <div id="pdRevenueWheels" class="revenue-wheels" aria-hidden="true"></div>
+  <p id="pdRevenueValue" class="revenue-accessible" role="status"></p>
+  <p class="muted">Демо · тестовые суммы</p>
+  <p id="pdRevenueUpdated" class="muted" role="status"></p>
+  <details class="payment-qa">
+    <summary id="pdPendingSummary">Ожидает оплаты</summary>
+    <ul id="pdPendingOrders"></ul>
+  </details>
+  <details class="payment-qa">
+    <summary>Закрыть смену</summary>
+    <p id="pdExpectedShift"></p>
+    <form id="pdCloseShift">
+      <label>Наличные по сверке, € <input name="cash" inputmode="decimal" maxlength="12" required></label>
+      <label>Безналичные по сверке, € <input name="cashless" inputmode="decimal" maxlength="12" required></label>
+      <output id="pdShiftDifference" aria-live="polite"></output>
+      <label>Причина расхождения <textarea name="reason" maxlength="300" rows="2"></textarea></label>
+      <button class="btn" type="submit">Записать сверку</button>
+    </form>
+    <p id="pdShiftStatus" role="status"></p>
+    <details>
+      <summary>Журнал сверок</summary>
+      <ol id="pdShiftLog"></ol>
+    </details>
+  </details>
+</section>
 <details id="pdActivity" class="activity">
   <summary>Динамика заказов и поездок</summary>
   <div class="activity-controls">
@@ -351,6 +401,180 @@ async function refreshAvailablePilots(){
 refreshAvailablePilots();
 {% endif %}
 {% if persistent_queue_enabled %}
+const demoRevenueCents = {today:48050, week:284025, month:1290640};
+const revenueButtons = Array.from($('pdRevenuePeriods').querySelectorAll('button'));
+const revenueWheels = $('pdRevenueWheels');
+const revenueDigits = [];
+const revenueMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const revenueFormat = new Intl.NumberFormat('ru-RU', {style:'currency',currency:'EUR'});
+
+for (let index = 0; index < 8; index++) {
+  if (index === 6) revenueWheels.append(',');
+  const wheel = document.createElement('span');
+  wheel.className = index >= 6 ? 'revenue-wheel cents' : 'revenue-wheel';
+  const face = document.createElement('i');
+  face.textContent = '0';
+  wheel.append(face);
+  revenueWheels.append(wheel);
+  revenueDigits.push({wheel, face});
+}
+const revenueCurrency = document.createElement('span');
+revenueCurrency.className = 'revenue-currency';
+revenueCurrency.textContent = '€';
+revenueWheels.append(revenueCurrency);
+
+function rollRevenueDigit({wheel, face}, next) {
+  const previous = face.textContent;
+  if (previous === next) return;
+  for (const animation of face.getAnimations()) animation.cancel();
+  wheel.querySelector('.outgoing')?.remove();
+  face.textContent = next;
+  if (revenueMotion.matches) return;
+  const outgoing = document.createElement('i');
+  outgoing.className = 'outgoing';
+  outgoing.textContent = previous;
+  wheel.append(outgoing);
+  const timing = {duration:420, easing:'cubic-bezier(.2,.8,.25,1)'};
+  const exit = outgoing.animate([
+    {transform:'translateY(0)'}, {transform:'translateY(-100%)'},
+  ], timing);
+  exit.addEventListener('finish', () => outgoing.remove(), {once:true});
+  face.animate([
+    {transform:'translateY(100%)'}, {transform:'translateY(0)'},
+  ], timing);
+}
+
+function showDemoRevenue(button) {
+  const cents = demoRevenueCents[button.dataset.revenuePeriod];
+  const digits = String(cents).padStart(revenueDigits.length, '0');
+  revenueDigits.forEach((digit,index) => rollRevenueDigit(digit,digits[index]));
+  for (const option of revenueButtons) {
+    option.classList.toggle('active',option === button);
+    option.setAttribute('aria-pressed',String(option === button));
+  }
+  $('pdRevenueValue').textContent = button.textContent + ' · ' + revenueFormat.format(cents / 100);
+}
+
+for (const button of revenueButtons) {
+  button.addEventListener('click', () => showDemoRevenue(button));
+}
+showDemoRevenue(revenueButtons[0]);
+
+const qaPendingOrders = [
+  {id:'QA-1046', route:'Вильнюс → Аэропорт', cents:4000},
+  {id:'QA-1047', route:'Вильнюс → Каунас', cents:13000},
+];
+const qaShiftExpected = {cash:12050, cashless:36000};
+const qaUpdatedAt = new Date();
+const qaTime = new Intl.DateTimeFormat('ru-RU', {
+  timeZone:'Europe/Vilnius', hour:'2-digit', minute:'2-digit',
+});
+const qaDateTime = new Intl.DateTimeFormat('ru-RU', {
+  timeZone:'Europe/Vilnius', dateStyle:'short', timeStyle:'short',
+});
+const money = cents => revenueFormat.format(cents / 100);
+const shiftForm = $('pdCloseShift');
+const shiftLogKey = 'pd.qa.shift.reconciliation.v1';
+let shiftLog = [];
+
+function showRevenueTimestamp() {
+  $('pdRevenueUpdated').textContent =
+    'Тестовый снимок · ' + qaTime.format(qaUpdatedAt) + ' (Вильнюс)' +
+    (navigator.onLine ? '' : ' · Нет связи, показаны последние данные');
+}
+showRevenueTimestamp();
+window.addEventListener('online',showRevenueTimestamp);
+window.addEventListener('offline',showRevenueTimestamp);
+
+const pendingTotal = qaPendingOrders.reduce((total,order) => total + order.cents,0);
+$('pdPendingSummary').textContent = 'Ожидает оплаты · ' + money(pendingTotal) +
+  ' · ' + qaPendingOrders.length + ' заказа';
+for (const order of qaPendingOrders) {
+  const item = document.createElement('li');
+  item.textContent = order.id + ' · ' + order.route + ' · ' + money(order.cents);
+  $('pdPendingOrders').append(item);
+}
+
+function parseShiftCents(value) {
+  const match = /^(\d{1,8})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] || '').padEnd(2,'0'));
+}
+
+function currentShift() {
+  const cash = parseShiftCents(shiftForm.elements.namedItem('cash').value);
+  const cashless = parseShiftCents(shiftForm.elements.namedItem('cashless').value);
+  if (cash === null || cashless === null) return null;
+  return {
+    cash, cashless, cashDifference:cash - qaShiftExpected.cash,
+    cashlessDifference:cashless - qaShiftExpected.cashless,
+  };
+}
+
+function shiftDifference(entry) {
+  return 'Наличные ' + money(entry.cashDifference) +
+    ' · Безналичные ' + money(entry.cashlessDifference);
+}
+
+function updateShiftDifference() {
+  const entry = currentShift();
+  const reason = shiftForm.elements.namedItem('reason');
+  reason.required = Boolean(entry && (entry.cashDifference || entry.cashlessDifference));
+  $('pdShiftDifference').textContent = entry ? 'Разница · ' + shiftDifference(entry) : '';
+}
+
+function renderShiftLog() {
+  const list = $('pdShiftLog');
+  list.replaceChildren();
+  for (const entry of shiftLog) {
+    const item = document.createElement('li');
+    item.textContent = qaDateTime.format(entry.at) + ' · ' + money(entry.cash + entry.cashless) +
+      ' · ' + shiftDifference(entry) + (entry.reason ? ' · ' + entry.reason : '');
+    list.append(item);
+  }
+  if (!shiftLog.length) {
+    const item = document.createElement('li');
+    item.textContent = 'Сверок пока нет.';
+    list.append(item);
+  }
+}
+
+try {
+  const stored = JSON.parse(localStorage.getItem(shiftLogKey) || '[]');
+  if (Array.isArray(stored)) shiftLog = stored.filter(entry => entry &&
+    ['at','cash','cashless','cashDifference','cashlessDifference'].every(
+      key => Number.isSafeInteger(entry[key])) &&
+    Math.abs(entry.at) <= 8640000000000000 && typeof entry.reason === 'string').slice(0,20);
+} catch {
+  // A restricted browser can still reconcile amounts for this session.
+}
+$('pdExpectedShift').textContent = 'По данным смены · Наличные ' +
+  money(qaShiftExpected.cash) + ' · Безналичные ' + money(qaShiftExpected.cashless);
+renderShiftLog();
+shiftForm.addEventListener('input',updateShiftDifference);
+shiftForm.addEventListener('submit',event => {
+  event.preventDefault();
+  const entry = currentShift();
+  const reason = shiftForm.elements.namedItem('reason').value.trim();
+  const status = $('pdShiftStatus');
+  if (!entry || ((entry.cashDifference || entry.cashlessDifference) && !reason)) {
+    status.textContent = 'Проверь суммы и укажи причину расхождения.';
+    return;
+  }
+  shiftLog = [{...entry, reason, at:Date.now()},...shiftLog].slice(0,20);
+  let saved = true;
+  try {
+    localStorage.setItem(shiftLogKey,JSON.stringify(shiftLog));
+  } catch {
+    saved = false;
+  }
+  shiftForm.reset();
+  updateShiftDifference();
+  renderShiftLog();
+  status.textContent = saved ? 'Тестовая сверка записана в журнал этого браузера.' :
+    'Тестовая сверка сохранена до перезагрузки страницы.';
+});
+
 const activity = $('pdActivity');
 const chart = $('pdActivityChart');
 const activityRange = $('pdActivityRange');

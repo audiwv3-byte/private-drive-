@@ -169,7 +169,12 @@ body.pd-passenger-view #pdPilotWork{display:none!important}
 <section class="panel hidden" id="step9"><h2 id="pdPilotCardTitle">Карточка пилота</h2><button type="button" class="secondary" onclick="go(14)">Назад</button><p id="pdPilotStatus">Информация доступна после регистрации.</p><img id="pdPilotImage" class="hero hidden" alt="Карточка пилота"></section>
 <section class="hidden" id="step11"><div class="pdb-wrap">
 
-<div class="pdb-card pd-route-card" style="margin-bottom:16px"><h1 class="pd-route-title">Куда едем?</h1><label id="pdbTripModeLabel" for="pdbTripMode">Тип поездки</label><select id="pdbTripMode"><option value="oneway">В одну сторону</option><option value="roundtrip">Туда и обратно</option></select><div class="pd-address-field"><label for="pdbOrigin">Откуда</label><input id="pdbOrigin" placeholder="Город, улица или адрес подачи"><div id="pdbOriginSuggestions" class="pdb-suggestions hidden" role="listbox"></div><div id="pdbOriginSuggestStatus" class="pdb-note" role="status"></div></div><div id="pdbStopField" class="pd-address-field hidden"><label id="pdbStopLabel" for="pdbStop">Адрес остановки</label><input id="pdbStop" maxlength="200" placeholder="Город, улица и номер дома"><button id="pdbRemoveStop" type="button" class="secondary" onclick="pdToggleStop(false)">Убрать остановку</button></div><div class="pd-address-field pd-destination"><label for="pdbDest">Куда</label><input id="pdbDest" placeholder="Город, улица или адрес назначения"><div id="pdbDestSuggestions" class="pdb-suggestions hidden" role="listbox"></div><div id="pdbDestSuggestStatus" class="pdb-note" role="status"></div></div><div class="actions pd-route-tools"><button type="button" class="secondary" id="pdbAddStop" onclick="pdToggleStop(true)">+ Добавить остановку</button></div><div class="actions pd-route-tools"><button type="button" id="pdbLocate" onclick="pdbLocate(true)">📍 Показать меня на карте</button><button type="button" class="secondary hidden" id="pdbUsePoint" onclick="pdbUsePoint()">Ехать отсюда</button></div><div id="pdbMap" class="pdb-map"></div><p id="pdbMapChoice" role="status">Разрешите геолокацию или выберите точку нажатием на карту.</p><button type="button" class="secondary pd-route-calculate" onclick="pdbCalculate()">Рассчитать маршрут →</button><p class="pdb-status" id="pdbRouteStatus">Цена уточняется пилотом, если расчёт недоступен.</p><p class="pdb-note">Геолокация запрашивается с вашего разрешения. При подтверждении точки её координаты передаются OpenRouteService для определения адреса.</p></div><div class="pdb-layout"><div class="pdb-card"><div class="pdb-step">01 / 03 · ДЕТАЛИ ПОЕЗДКИ</div><h2>Детали вашей поездки</h2>
+<div class="pdb-card pd-route-card" style="margin-bottom:16px"><h1 class="pd-route-title">Куда едем?</h1><label id="pdbTripModeLabel" for="pdbTripMode">Тип поездки</label><select id="pdbTripMode"><option value="oneway">В одну сторону</option><option value="roundtrip">Туда и обратно</option></select><div class="pd-address-field"><label for="pdbOrigin">Откуда</label><input id="pdbOrigin" placeholder="Город, улица или адрес подачи"><div id="pdbOriginSuggestions" class="pdb-suggestions hidden" role="listbox"></div><div id="pdbOriginSuggestStatus" class="pdb-note" role="status"></div></div><div id="pdbStopField" class="pd-address-field hidden"><label id="pdbStopLabel" for="pdbStop">Адрес остановки</label><input id="pdbStop" maxlength="200" placeholder="Город, улица и номер дома"><button id="pdbRemoveStop" type="button" class="secondary" onclick="pdToggleStop(false)">Убрать остановку</button></div><div class="pd-address-field pd-destination"><label for="pdbDest">Куда</label><input id="pdbDest" placeholder="Город, улица или адрес назначения"><div id="pdbDestSuggestions" class="pdb-suggestions hidden" role="listbox"></div><div id="pdbDestSuggestStatus" class="pdb-note" role="status"></div></div><div class="actions pd-route-tools"><button type="button" class="secondary" id="pdbAddStop" onclick="pdToggleStop(true)">+ Добавить остановку</button></div><div class="actions pd-route-tools"><button type="button" id="pdbLocate" onclick="pdbLocate(true)">📍 Показать меня на карте</button><button type="button" class="secondary hidden" id="pdbUsePoint" onclick="pdbUsePoint()">Ехать отсюда</button></div><p id="pdbMapHint" class="pdb-note">Выбери «Откуда» или «Куда», нажми на карту и подтверди точку.</p>
+<div id="pdbMapTargets" class="actions pd-route-tools" role="group" aria-describedby="pdbMapHint">
+  <button type="button" class="secondary active" data-target="pdbOrigin" aria-pressed="true" onclick="pdbMapTarget('pdbOrigin')">Откуда</button>
+  <button type="button" class="secondary" data-target="pdbDest" aria-pressed="false" onclick="pdbMapTarget('pdbDest')">Куда</button>
+</div>
+<div id="pdbMap" class="pdb-map" aria-describedby="pdbMapHint"></div><p id="pdbMapChoice" role="status"></p><button type="button" class="secondary pd-route-calculate" onclick="pdbCalculate()">Рассчитать маршрут →</button><p class="pdb-status" id="pdbRouteStatus">Цена уточняется пилотом, если расчёт недоступен.</p><p class="pdb-note">Геолокация запрашивается с вашего разрешения. При подтверждении точки её координаты передаются OpenRouteService для определения адреса.</p></div><div class="pdb-layout"><div class="pdb-card"><div class="pdb-step">01 / 03 · ДЕТАЛИ ПОЕЗДКИ</div><h2>Детали вашей поездки</h2>
 <label id="pdbPopularLabel">Быстрый выбор маршрута</label><style id="pdTemperatureLayoutFix">
 /* Keep the temperature caption above the selector, not beneath it. */
 #pdbExtras label, .pd-temperature-label, [for="pdbTemperature"], [for="pdTemperature"]{display:block;position:static!important;float:none!important;clear:both;margin:10px 0 6px!important;line-height:1.5}
@@ -697,7 +702,7 @@ async function pdbSendOrder(){
  finally{pdbOrderBusy=false;btt.disabled=false}
 }
 pdbInit();
-const pdbOldGo=go;go=function(n){pdbOldGo(n);document.body.classList.toggle('pdb-active',n===11);if(n===11){setTimeout(()=>{pdbMapInit();pdbAutoLocate()},80);window.scrollTo(0,0)}};
+const pdbOldGo=go;go=function(n){pdbOldGo(n);document.body.classList.toggle('pdb-active',n===11);if(n===11){pdbLocalizeMapControls();setTimeout(()=>{pdbMapInit();pdbAutoLocate()},80);window.scrollTo(0,0)}};
 const pdbOldBootstrap=bootstrap; // launch dashboard after Telegram authentication completes via the existing bootstrap's server reply
 
 
@@ -721,7 +726,34 @@ async function pdBonusRedeem(){
 
 let pdbSelectedPoints={},pdbCandidatePoint=null,pdbCandidateMarker=null,pdbUserDot=null,pdbAccuracyCircle=null,pdbPointVersion=0,pdbPickTarget='pdbOrigin',pdbGeoBusy=false,pdbGeoAutoAttempted=false;
 function pdbPointPayload(){const out={};for(const [id,key] of [['pdbOrigin','origin'],['pdbDest','destination']]){const p=pdbSelectedPoints[id];if(p&&$(id).value===p.label)out[key+'_coordinates']=[p.lon,p.lat]}return out}
-function pdbMapTarget(id){pdbPickTarget=id;document.querySelectorAll('#pdbMapTargets button').forEach(b=>b.classList.toggle('active',b.dataset.target===id));$('pdbUsePoint').textContent=id==='pdbOrigin'?pdL("Ехать отсюда"):pdL("Ехать сюда")}
+function pdbMapTarget(id){
+  if(id!==pdbPickTarget)pdbPointVersion++;
+  pdbPickTarget=id;
+  document.querySelectorAll('#pdbMapTargets button').forEach(button=>{
+    const active=button.dataset.target===id;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const labels={
+    ru:['Ехать отсюда','Ехать сюда'],lt:['Važiuoti iš čia','Važiuoti čia'],en:['Ride from here','Ride here']
+  };
+  $('pdbUsePoint').textContent=(labels[window.PD_LANG]||labels.ru)[id==='pdbOrigin'?0:1];
+}
+function pdbLocalizeMapControls(){
+  const labels={
+    ru:['Выбери «Откуда» или «Куда», нажми на карту и подтверди точку.','Откуда','Куда'],
+    lt:['Pasirink „Iš kur“ arba „Kur“, bakstelėk žemėlapį ir patvirtink vietą.','Iš kur','Kur'],
+    en:['Choose Pickup or Destination, tap the map, then confirm the point.','Pickup','Destination']
+  };
+  const [hint,from,to]=labels[window.PD_LANG]||labels.ru;
+  $('pdbMapHint').textContent=hint;
+  const targets=$('pdbMapTargets');
+  targets.setAttribute('aria-label',from+' / '+to);
+  targets.querySelector('[data-target="pdbOrigin"]').textContent=from;
+  targets.querySelector('[data-target="pdbDest"]').textContent=to;
+  pdbMapTarget(pdbPickTarget);
+}
+document.addEventListener('DOMContentLoaded',pdbLocalizeMapControls);
 function pdbCandidate(lat,lon,accuracy,isLocation){
  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return;
  if(!window.L)return;$('pdbMapChoice').textContent='';pdbPointVersion++;pdbCandidatePoint={lat,lon};pdbMapInit();
@@ -739,9 +771,12 @@ function pdbCandidate(lat,lon,accuracy,isLocation){
 async function pdbUsePoint(){
  if(!pdbCandidatePoint)return;const point={...pdbCandidatePoint},target=pdbPickTarget,version=pdbPointVersion;const button=$('pdbUsePoint');button.disabled=true;$('pdbMapChoice').textContent=pdL("Определяем адрес…");
  try{const d=await api('/api/map/reverse',{point_coordinates:[point.lon,point.lat]});if(version!==pdbPointVersion||target!==pdbPickTarget)return;
-  const label=d.label||'Точка на карте';pdbSelectedPoints[target]={...point,label};$(target).value=label;pdbInvalidate();pdbSummary();$('pdbMapChoice').textContent=(target==='pdbOrigin'?pdL("Подача: "):pdL("Назначение: "))+pdL(label)+pdL(". Проверьте место встречи.");
+  const label=d.label||'Точка на карте';pdbSelectedPoints[target]={...point,label};$(target).value=label;
+  if(pdbCandidateMarker&&pdbMap)pdbMap.removeLayer(pdbCandidateMarker);
+  pdbCandidateMarker=null;pdbCandidatePoint=null;button.classList.add('hidden');
+  pdbInvalidate();pdbSummary();$('pdbMapChoice').textContent=(target==='pdbOrigin'?pdL("Подача: "):pdL("Назначение: "))+pdL(label);
   if($('pdbOrigin').value.trim()&&$('pdbDest').value.trim())pdbCalculate();
- }catch(e){$('pdbMapChoice').textContent=pdL("Не удалось выбрать точку: ")+pdL(e.message)+pdL(". Попробуйте ещё раз.")}finally{button.disabled=false}
+ }catch(e){if(version===pdbPointVersion&&target===pdbPickTarget)$('pdbMapChoice').textContent=pdL("Не удалось выбрать точку: ")+pdL(e.message)+pdL(". Попробуйте ещё раз.")}finally{button.disabled=false}
 }
 function pdbNativeLocation(lm){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error(pdL("Истекло время определения местоположения"))),15000);lm.getLocation(p=>{clearTimeout(timer);p?resolve({lat:p.latitude,lon:p.longitude,accuracy:p.horizontal_accuracy}):reject(Error(pdL("Доступ к геолокации не предоставлен. Можно выбрать точку на карте.")))})})}
 function pdbBrowserLocation(){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),e=>reject(Error(e.code===1?pdL("Доступ к геолокации не предоставлен. Можно выбрать точку на карте."):pdL("Не удалось определить местоположение. Выберите точку на карте."))),{enableHighAccuracy:true,timeout:15000,maximumAge:30000}))}

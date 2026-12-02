@@ -508,7 +508,7 @@ class _PassengerDemoState extends State<PassengerDemo> {
     setState(() => _pendingPickupPoint = point);
   }
 
-  void _usePickupPoint(LatLng point) {
+  void _useMapPoint(LatLng point, {required bool pickup}) {
     if (widget.tripStore?.isActive == true ||
         !_validPickupCoordinates(point.latitude, point.longitude)) return;
     final label = '${point.latitude.toStringAsFixed(6)}, ${point.longitude.toStringAsFixed(6)}';
@@ -516,9 +516,9 @@ class _PassengerDemoState extends State<PassengerDemo> {
     ++_addressGeneration;
     setState(() {
       _pendingPickupPoint = null;
-      _pickedPickup = point;
+      if (pickup) _pickedPickup = point;
       _resolvedAddresses[label] = point;
-      _from.text = label;
+      (pickup ? _from : _to).text = label;
       _editingAddress = null;
       _addressSuggestions = const [];
       _addressSearchError = null;
@@ -1371,9 +1371,15 @@ class _PassengerDemoState extends State<PassengerDemo> {
                               children: [
                                 TextButton(
                                   key: const Key('passenger-confirm-map-pickup'),
-                                  onPressed: () => _usePickupPoint(previewPickup),
+                                  onPressed: () => _useMapPoint(previewPickup, pickup: true),
                                   child: Text(pdTr(context, 'Подтвердить точку подачи',
                                     'Patvirtinti paėmimo vietą', 'Confirm pickup point')),
+                                ),
+                                TextButton(
+                                  key: const Key('passenger-confirm-map-destination'),
+                                  onPressed: () => _useMapPoint(previewPickup, pickup: false),
+                                  child: Text(pdTr(context, 'Подтвердить точку назначения',
+                                    'Patvirtinti kelionės tikslą', 'Confirm destination')),
                                 ),
                                 IconButton(
                                   key: const Key('passenger-cancel-map-pickup'),
@@ -1550,17 +1556,19 @@ class _PassengerDemoState extends State<PassengerDemo> {
                     _clearPassengerPosition();
                     return;
                   }
-                  _usePickupPoint(passengerLocation);
+                  _useMapPoint(passengerLocation, pickup: true);
                 },
                 icon: const Icon(Icons.trip_origin),
                 label: Text(pdTr(context, 'Забрать меня здесь',
                   'Paimti mane čia', 'Pick me up here')),
               ),
-            Text(pdTr(context, 'Выбери точку на карте или введи адрес подачи ниже.',
-              'Pasirink vietą žemėlapyje arba įvesk paėmimo adresą.',
-              'Tap the map or enter a pickup address below.'),
-              key: const Key('passenger-pickup-map-instruction'),
-              style: const TextStyle(fontSize: 12)),
+            if (widget.enableMapTiles && store?.isActive != true)
+              Text(pdTr(context,
+                'Нажми на карту и подтверди точку подачи или назначения. Адреса можно ввести вручную.',
+                'Bakstelėk žemėlapį ir patvirtink paėmimo vietą arba kelionės tikslą. Adresus gali įvesti ranka.',
+                'Tap the map and confirm a pickup or destination. You can also enter addresses manually.'),
+                key: const Key('passenger-pickup-map-instruction'),
+                style: const TextStyle(fontSize: 12)),
             if (store != null && store.isActive)
               Text(
                 store.status == DemoTripStatus.requested

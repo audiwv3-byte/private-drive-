@@ -67,7 +67,8 @@ def source_summary(source):
                 if isinstance(target,ast.Name) and re.search(r'(?:^|_)(?:DB|DATABASE)(?:$|_)',target.id):
                     expression=ast.get_source_segment(source,node.value)
                     if expression and len(expression)<400:db_expressions[target.id]=expression
-    return dict(routes=sorted(set(paths)),database_names=sorted(db_names),access_and_profile_functions=sorted(set(auth_functions)),database_expressions=db_expressions),db_names,tree
+    functions=[dict(name=node.name,characters=len(ast.get_source_segment(source,node) or '')) for node in tree.body if isinstance(node,(ast.FunctionDef,ast.ClassDef))]
+    return dict(routes=sorted(set(paths)),database_names=sorted(db_names),access_and_profile_functions=sorted(set(auth_functions)),database_expressions=db_expressions,imports=sorted(imported_modules(tree)),top_level_definitions=functions),db_names,tree
 
 def main():
     result={'checked_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'hosting_writes':0,'login_attempts':0,'payment_calls':0}
@@ -99,9 +100,19 @@ def main():
                 path=PurePosixPath(str(item))
                 if path.is_relative_to(release) and path.suffix=='.py' and not any(re.search(r'cache|venv|test',part,re.I) for part in path.relative_to(release).parts):py_paths.append(path)
             result['dedicated_release_source_paths']=[str(path) for path in sorted(py_paths)]
-            for path in sorted(py_paths)[:20]:
-                response=read_api('/files/path'+str(path))
-                sources['cabinet_release/'+str(path.relative_to(release))]=response.content.decode('utf-8-sig')
+            available={path.stem:path for path in py_paths if path.parent==release}
+            queue=['pd_dispatcher_production_wsgi'];visited=set()
+            while queue and len(visited)<24:
+                name=queue.pop(0)
+                if name in visited or name not in available:continue
+                visited.add(name);path=available[name]
+                response=read_api('/files/path'+str(path));body=response.content.decode('utf-8-sig')
+                sources['cabinet_release/'+str(path.relative_to(release))]=body
+                children=imported_modules(ast.parse(body))
+                preferred=['pd_web_dispatcher','pd_dispatch_accounts','pd_dispatch_persistent','pd_pilot_qa_intake','pd_pilot_admin_approval','pd_dispatcher_staging_wsgi']
+                queue.extend([child for child in preferred if child in children and child not in visited])
+                queue.extend(sorted(children-set(preferred)-visited))
+            result['cabinet_dependency_inventory_truncated']=bool(queue)
         if owner_state is not None and owner_state.is_relative_to('/home/wilsonpark'):
             extra_directories.add(owner_state)
             # Read only a data-directory setting, never password, token or MFA files.
@@ -148,7 +159,7 @@ def main():
         referenced_db_names.update(names)
         if filename=='miniapp_server.py':continue
         for node in ast.walk(tree):
-            if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or not re.search(r'auth|login|required|require_|profile|document|pilot|driver',node.name,re.I):continue
+            if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or not re.search(r'auth|login|required|require_|profile|document|pilot|driver|mount_dispatcher|create_app',node.name,re.I):continue
             text=ast.get_source_segment(source,node)
             if not text or len(text)>4000 or len(text)>snippet_budget:continue
             # Do not transmit possible hard-coded credentials even inside ciphertext.

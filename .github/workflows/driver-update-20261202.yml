@@ -39,3 +39,9 @@ jobs:
           PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
           PD_DRIVER_MODE: preflight
         run: python ops/driver-update-20261202/deploy_driver_update.py
+      - name: Back up, install approved driver wording and photo, verify public site
+        env:
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PD_DRIVER_MODE: apply
+          PD_DRIVER_AUTHORISATION: DRIVER_WORDING_AND_PERSONAL_PHOTO_20261202
+        run: python ops/driver-update-20261202/deploy_driver_update.py

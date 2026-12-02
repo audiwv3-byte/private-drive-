@@ -26,6 +26,8 @@ def sha(data):return hashlib.sha256(data).hexdigest()
 meta=call('GET',DOMAIN).json();assert meta.get('enabled') is True and meta['source_directory'].rstrip('/')==PROJECT.rstrip('/')
 # Only this application's own source files and templates are considered.
 inventory=call('GET','/files/tree/?'+urllib.parse.urlencode({'path':PROJECT})).json()
+for folder in ('miniapp/templates/','miniapp/static/'):
+ inventory.extend(call('GET','/files/tree/?'+urllib.parse.urlencode({'path':PROJECT+folder})).json())
 base=PurePosixPath(PROJECT);candidates=set()
 for value in inventory:
  path=PurePosixPath(str(value))
@@ -34,7 +36,7 @@ for value in inventory:
  if path.parent==base and path.suffix in ('.py','.js') and not re.search(r'^(?:test|audit|backup|reset|deploy|check|inspect|verify|apply|prepare|preview)[_-]',path.name,re.I):candidates.add(str(path))
  elif relative.parts[:2]==('miniapp','templates') and path.suffix=='.html':candidates.add(str(path))
  elif relative.parts[:2]==('miniapp','static') and path.suffix=='.js' and path.name.startswith(('pd_','pd-')):candidates.add(str(path))
-assert len(candidates)<150,'Unexpected application source inventory'
+assert len(candidates)<200,'Unexpected application source inventory'
 # Verify the actual mounted web-cabinet release before changing its display labels.
 wsgi=get('/var/www/wilsonpark_pythonanywhere_com_wsgi.py').decode('utf-8-sig')
 tree=ast.parse(wsgi);release=None

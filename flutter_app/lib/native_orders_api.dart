@@ -86,6 +86,57 @@ class NativeOrdersApi {
   }
 }
 
+class _AssignedDriverCard extends StatelessWidget {
+  const _AssignedDriverCard({required this.order});
+  final Map<String, dynamic> order;
+
+  @override
+  Widget build(BuildContext context) {
+    const visibleStatuses = {'assigned', 'approaching', 'arrived', 'underway'};
+    final driver = order['assigned_driver'];
+    if (!visibleStatuses.contains(order['status']) ||
+        driver is! Map<String, dynamic>) {
+      return const SizedBox.shrink();
+    }
+
+    String? label(String key) {
+      final value = driver[key];
+      if (value is! String || value.trim().isEmpty) return null;
+      return value.trim();
+    }
+
+    final name = label('display_name');
+    if (name == null) return const SizedBox.shrink();
+    final vehicle = [
+      label('vehicle_make'),
+      label('vehicle_model'),
+      label('vehicle_color'),
+    ].whereType<String>().join(' · ');
+    final plate = label('vehicle_plate');
+    final rating = driver['rating'];
+    final ratingCount = driver['rating_count'];
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Твой водитель'),
+            Text(name, style: Theme.of(context).textTheme.titleMedium),
+            if (vehicle.isNotEmpty) Text(vehicle),
+            if (plate != null) Text('Госномер: $plate'),
+            if (rating is num && rating >= 1 && rating <= 5 &&
+                ratingCount is int && ratingCount > 0)
+              Text('Рейтинг: ${rating.toStringAsFixed(1)} · Оценок: $ratingCount'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class NativeOrdersHistory extends StatefulWidget {
   const NativeOrdersHistory({super.key, required this.api});
   final NativeOrdersApi api;
@@ -201,6 +252,7 @@ class _NativeOrdersHistoryState extends State<NativeOrdersHistory>
                 Text("${row['trip_date']} ${row['trip_time']} · ${row['status']}"),
                 if (NativeOrdersApi.qaCheckout && row['order_id'] is String)
                   SelectableText("Заказ №${row['order_id']}"),
+                _AssignedDriverCard(order: row),
                 if (row['quote_required'] == true)
                   const Text('Стоимость по запросу'),
                 if (row['quoted_total_cents'] is int)

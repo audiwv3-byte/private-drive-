@@ -60,6 +60,20 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
  aside{left:0}aside.right{left:auto;right:0}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.stat-link{border:1px solid #494235;color:inherit;text-align:left;cursor:pointer;font:inherit;width:100%}
+.stat-link[aria-pressed=true]{border-color:#d8b576}
+.stat-link:focus-visible,#pdActivity :focus-visible{outline:2px solid #d8b576;outline-offset:3px}
+.order-steps{display:flex;flex-wrap:wrap;gap:4px 10px;list-style:none;padding:0;margin:8px 0;color:#b9bbc4;font-size:.875rem}
+.order-steps li::before{content:'○';margin-right:4px}
+.order-steps .reached::before{content:'●';color:#d8b576}
+.order-steps [aria-current=step]{color:#ffe0a2;font-weight:700}
+.activity{padding:10px 0}
+.activity summary{cursor:pointer;color:#ffe0a2;font-weight:700}
+.activity-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.activity-chart{display:block;width:100%;height:auto;touch-action:pan-y}
+.activity-chart text{fill:#b9bbc4;font:14px system-ui}
+.activity-range{width:100%;accent-color:#d8b576}
 </style></head>
 <body>
 <header>
@@ -97,7 +111,29 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 </button>
 <p id="autopilotStatus" class="status" role="status"></p>
 {% endif %}
+{% if persistent_queue_enabled %}
+<div class="stats" role="group" aria-label="Показатели заказов">
+  <button class="stat stat-link" type="button" data-stat-filter="new" aria-pressed="false"><b id="countNew">—</b><span>Созданы</span></button>
+  <button class="stat stat-link" type="button" data-stat-filter="active" aria-pressed="false"><b id="countActive">—</b><span>Активные</span></button>
+  <div class="stat"><b id="countOnline">—</b><span>На линии</span></div>
+  <button class="stat stat-link" type="button" data-stat-filter="done" aria-pressed="false"><b id="countDone">—</b><span>История</span></button>
+</div>
+<details id="pdActivity" class="activity">
+  <summary>Динамика заказов и поездок</summary>
+  <div class="activity-controls">
+    <label for="pdActivityPeriod">Период</label>
+    <select id="pdActivityPeriod"><option value="today">Сегодня</option><option value="week">7 дней</option><option value="month">30 дней</option></select>
+  </div>
+  <p><span style="color:#f0ce8b">Созданные заказы</span> · <span style="color:#7fe0bf">Завершённые поездки</span></p>
+  <svg id="pdActivityChart" class="activity-chart" viewBox="0 0 320 144" aria-hidden="true"></svg>
+  <label for="pdActivityRange" id="pdActivityLabel" hidden>Точка на графике</label>
+  <input type="range" min="0" max="0" id="pdActivityRange" class="activity-range" hidden>
+  <p id="pdActivityValue" role="status"></p>
+  <p id="pdActivityCoverage" class="muted" hidden>Часть старых поездок завершена без сохранённого времени. Эти завершения не нанесены на график.</p>
+</details>
+{% else %}
 <div class="stats" aria-label="Показатели"><div class="stat"><b id="countNew">—</b><span>Новые</span></div><div class="stat"><b id="countActive">—</b><span>Активные</span></div><div class="stat"><b id="countOnline">—</b><span>На линии</span></div><div class="stat"><b id="countDone">—</b><span>Завершены</span></div></div>
+{% endif %}
 <div class="tabs" role="group" aria-label="Фильтр заказов"><button class="tab active" data-filter="all" aria-pressed="true">Все</button><button class="tab" data-filter="new" aria-pressed="false">Новые</button><button class="tab" data-filter="active" aria-pressed="false">В пути</button><button class="tab" data-filter="done" aria-pressed="false">История</button></div>
 <h2 id="ordersTitle">Все заказы</h2>
 {% if persistent_queue_enabled %}<div id="ordersList"></div><div id="pdQueuePages" hidden><button type="button" id="pdQueuePrev">Назад</button> <span id="pdQueuePage"></span> <button type="button" id="pdQueueNext">Далее</button></div><p id="assignmentStatus" role="status">{% if pilot_availability_enabled %}Выбери пилота в карточке нового заказа.{% else %}Назначение пилотов пока недоступно.{% endif %}</p>{% elif test_sync_enabled %}<div id="ordersList"></div><p id="assignmentStatus" role="status"></p>{% else %}<div class="empty" id="ordersEmpty">Нет подключённых данных.<br>После авторизации здесь будут заказы с сайта, приложения и Telegram-бота.</div>
@@ -315,6 +351,122 @@ async function refreshAvailablePilots(){
 refreshAvailablePilots();
 {% endif %}
 {% if persistent_queue_enabled %}
+const activity = $('pdActivity');
+const chart = $('pdActivityChart');
+const activityRange = $('pdActivityRange');
+const activityValue = $('pdActivityValue');
+let activityPoints = [];
+let activityRequest;
+let activityCursor;
+
+function chartElement(name, attrs, value) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, val] of Object.entries(attrs)) element.setAttribute(key, val);
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+function activityX(index) {
+  return 36 + 264 * index / Math.max(1, activityPoints.length - 1);
+}
+
+function showActivityPoint(index) {
+  const point = activityPoints[index];
+  if (!point) return;
+  activityRange.value = index;
+  const x = activityX(index);
+  activityCursor.setAttribute('x1', x);
+  activityCursor.setAttribute('x2', x);
+  activityValue.textContent = point.label + ' · Создано заказов ' + point.orders +
+    ' · Завершено поездок ' + point.trips;
+  activityRange.setAttribute('aria-valuetext', activityValue.textContent);
+}
+
+function drawActivity() {
+  const peak = Math.max(1, ...activityPoints.flatMap(point => [point.orders, point.trips]));
+  const y = number => 104 - 84 * number / peak;
+  chart.replaceChildren();
+  for (const number of [peak, 0]) {
+    const height = y(number);
+    chart.append(chartElement('line', {x1:36, x2:300, y1:height, y2:height, stroke:'#53545a'}));
+    chart.append(chartElement('text', {x:30, y:height+4, 'text-anchor':'end'}, number));
+  }
+  for (const [series, color] of [['orders', '#f0ce8b'], ['trips', '#7fe0bf']]) {
+    chart.append(chartElement('polyline', {
+      points: activityPoints.map((point, index) => activityX(index) + ',' + y(point[series])).join(' '),
+      fill:'none', stroke:color, 'stroke-width':2,
+    }));
+    activityPoints.forEach((point,index) => chart.append(chartElement('circle', {
+      cx:activityX(index), cy:y(point[series]), r:2.5, fill:color,
+    })));
+  }
+  chart.append(chartElement('text', {x:36,y:130}, activityPoints[0].label));
+  if (activityPoints.length > 1) chart.append(chartElement('text', {
+    x:300,y:130,'text-anchor':'end',
+  }, activityPoints[activityPoints.length-1].label));
+  activityCursor = chartElement('line', {y1:14,y2:106,stroke:'#f4f4f4','stroke-dasharray':'3 4'});
+  chart.append(activityCursor);
+  activityRange.max = activityPoints.length - 1;
+  activityRange.hidden = $('pdActivityLabel').hidden = activityPoints.length < 2;
+  showActivityPoint(activityPoints.length - 1);
+}
+
+async function loadActivity() {
+  if (activityRequest) activityRequest.abort();
+  if (!activity.open) return;
+  const controller = new AbortController();
+  activityRequest = controller;
+  chart.replaceChildren();
+  activityPoints = [];
+  activityRange.hidden = $('pdActivityLabel').hidden = $('pdActivityCoverage').hidden = true;
+  activityValue.textContent = 'Загрузка графика…';
+  try {
+    const query = new URLSearchParams({period:$('pdActivityPeriod').value});
+    const response = await fetch('/dispatch/orders/activity?' + query, {
+      cache:'no-store', credentials:'same-origin',
+      signal:AbortSignal.any([controller.signal,AbortSignal.timeout(7000)]),
+    });
+    if (!response.ok) throw new Error('Activity unavailable');
+    const data = await response.json();
+    if (controller.signal.aborted) return;
+    if (!Array.isArray(data.points) || !data.points.length) throw new Error('Invalid activity');
+    activityPoints = data.points;
+    $('pdActivityCoverage').hidden = !data.has_undated_completions;
+    drawActivity();
+  } catch {
+    if (!controller.signal.aborted) activityValue.textContent = 'График пока недоступен.';
+  }
+}
+
+activity.addEventListener('toggle', loadActivity);
+$('pdActivityPeriod').addEventListener('change', loadActivity);
+activityRange.addEventListener('input', () => showActivityPoint(Number(activityRange.value)));
+function selectChartPoint(event) {
+  if (activityPoints.length < 2) return;
+  const rect = chart.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width * 320;
+  showActivityPoint(Math.max(0, Math.min(activityPoints.length - 1,
+    Math.round((x - 36) / 264 * (activityPoints.length - 1)))));
+}
+chart.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') selectChartPoint(event); });
+chart.addEventListener('pointerdown', selectChartPoint);
+
+const orderSteps = ['Создан', 'Пилот назначен', 'В поездке', 'Завершён'];
+const stageByStatus = {requested:0,assigned:1,approaching:1,arrived:1,underway:2,finished:3};
+function makeOrderSteps(status) {
+  if (!Object.hasOwn(stageByStatus,status)) return null;
+  const stages = document.createElement('ol');
+  stages.className = 'order-steps';
+  stages.setAttribute('aria-label','Этапы заказа');
+  orderSteps.forEach((label,index) => {
+    const stage = document.createElement('li');
+    stage.textContent = label;
+    if (index <= stageByStatus[status]) stage.className = 'reached';
+    if (index === stageByStatus[status]) stage.setAttribute('aria-current','step');
+    stages.append(stage);
+  });
+  return stages;
+}
 const liveStatusLabels={requested:'Новый',assigned:'Пилот назначен',approaching:'К пассажиру',arrived:'На месте',underway:'В поездке',finished:'Завершён',cancelled:'Отменён'};
 let lastOrders=null;
 {% if order_gps_enabled %}
@@ -378,6 +530,8 @@ function renderPersistentOrders(){
    info.textContent=(liveStatusLabels[order.status]||order.status)+' · '+order.source+
      ' №'+(order.payment_method ? order.id : order.source_order_id)+' · '+order.trip_date+' '+order.trip_time;
    card.append(route,info);
+   const stages = makeOrderSteps(order.status);
+   if (stages) card.append(stages);
    if(['delivery','jumpstart'].includes(order.service_type)){
      const service=document.createElement('p');
      service.textContent=(order.service_type==='delivery'?'Доставка товаров':'Запуск автомобиля')+' · '+(order.quoted_total_cents/100).toFixed(2)+' €';
@@ -451,7 +605,18 @@ async function pollPersistentOrders(){
 function changeQueuePage(page){queuePage=Math.max(1,page);queueGeneration++;if(!queueBusy)pollPersistentOrders();}
 $('pdQueuePrev').onclick=()=>changeQueuePage(queuePage-1);
 $('pdQueueNext').onclick=()=>changeQueuePage(queuePage+1);
-document.addEventListener('pd-test-filter',()=>{if(queueMeta)changeQueuePage(1);else renderPersistentOrders();});
+for (const button of document.querySelectorAll('[data-stat-filter]')) {
+  button.addEventListener('click', () => {
+    const next = orderFilter === button.dataset.statFilter ? 'all' : button.dataset.statFilter;
+    document.querySelector('[data-filter="' + next + '"]').click();
+  });
+}
+document.addEventListener('pd-test-filter',()=>{
+  for (const button of document.querySelectorAll('[data-stat-filter]')) {
+    button.setAttribute('aria-pressed',String(orderFilter === button.dataset.statFilter));
+  }
+  if(queueMeta)changeQueuePage(1);else renderPersistentOrders();
+});
 pollPersistentOrders();
 {% endif %}
 {% if test_sync_enabled %}

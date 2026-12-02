@@ -184,6 +184,58 @@ def register(app, authorized):
         app.add_url_rule("/dispatch/orders/<uuid:order_id>/gps",
             endpoint="dispatch_order_gps", view_func=dispatch_order_gps, methods=["GET"])
 
+    @app.get("/dispatch/orders/activity")
+    def order_activity():
+        if not authorized():
+            return reply({"error": "unauthorized"}, 401)
+        if not enabled():
+            return reply({"error": "persistent_queue_disabled"}, 503)
+        period = request.args.get("period", "today")
+        if period not in ("today", "week", "month"):
+            return reply({"error": "invalid_period"}, 400)
+        days = {"today": 1, "week": 7, "month": 30}[period]
+        unit = "hour" if period == "today" else "day"
+        try:
+            with connect() as db:
+                db.execute("SET TRANSACTION READ ONLY")
+                if db.execute("SELECT current_database()").fetchone()[0] != "private_drive_test":
+                    return reply({"error": "invalid_database"}, 503)
+                points = db.execute("""
+                    WITH bounds AS (
+                        SELECT date_trunc('day', now() AT TIME ZONE 'Europe/Vilnius')
+                            - (%s - 1) * interval '1 day' AS start_at,
+                            now() AT TIME ZONE 'Europe/Vilnius' AS end_at
+                    ), events AS (
+                        SELECT created_at AS event_at, true AS is_order
+                            FROM public.pd_dispatch_orders, bounds
+                            WHERE created_at >= start_at AT TIME ZONE 'Europe/Vilnius'
+                              AND created_at <= now()
+                        UNION ALL
+                        SELECT finished_at, false
+                            FROM public.pd_dispatch_orders, bounds
+                            WHERE finished_at >= start_at AT TIME ZONE 'Europe/Vilnius'
+                              AND finished_at <= now()
+                    ), totals AS (
+                        SELECT date_trunc(%s, event_at AT TIME ZONE 'Europe/Vilnius') AS bucket,
+                            count(*) FILTER (WHERE is_order) AS orders,
+                            count(*) FILTER (WHERE NOT is_order) AS trips
+                        FROM events GROUP BY 1
+                    )
+                    SELECT to_char(series.bucket, %s), coalesce(totals.orders, 0), coalesce(totals.trips, 0)
+                    FROM bounds
+                    CROSS JOIN LATERAL generate_series(start_at, end_at, %s::interval) AS series(bucket)
+                    LEFT JOIN totals USING (bucket)
+                    ORDER BY series.bucket
+                """, (days, unit, "HH24:MI" if unit == "hour" else "DD.MM", "1 " + unit)).fetchall()
+                coverage = db.execute("SELECT EXISTS (SELECT 1 FROM public.pd_dispatch_orders WHERE status='finished' AND finished_at IS NULL)").fetchone()[0]
+            return reply({
+                "points": [{"label": label, "orders": orders, "trips": trips} for label, orders, trips in points],
+                "has_undated_completions": coverage,
+            })
+        except Exception:
+            app.logger.exception("Dispatcher activity read unavailable")
+            return reply({"error": "storage_unavailable"}, 503)
+
     @app.get("/dispatch/orders/state")
     def order_state():
         if not authorized():

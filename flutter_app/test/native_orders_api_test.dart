@@ -82,6 +82,63 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('driver card follows the order assignment after refresh',
+      (tester) async {
+    var status = 'requested';
+    var driverName = 'Алекс';
+    const orderId = '05cdbc84-0930-4c52-baa1-149a03190d78';
+    final api = NativeOrdersApi('https://example.invalid', 'test-token',
+      client: MockClient((_) async => http.Response.bytes(utf8.encode(jsonEncode({
+        'payment_mode': 'disabled',
+        'orders': [
+          {
+            'order_id': orderId,
+            'from': 'Vilnius',
+            'to': 'Airport',
+            'trip_date': '2026-12-01',
+            'trip_time': '12:30',
+            'status': status,
+            'assigned_driver': {
+              'display_name': driverName,
+              'vehicle_make': 'Toyota',
+              'vehicle_model': 'RAV4',
+              'vehicle_color': 'Чёрный',
+              'vehicle_plate': 'QA 123',
+              'rating': 4.9,
+              'rating_count': 17,
+            },
+          },
+        ],
+      })), 200)),
+    );
+    Future<void> refresh() async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(MaterialApp(home: NativeOrdersHistory(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.text('Твой водитель'), findsNothing);
+
+    status = 'assigned';
+    await refresh();
+    expect(find.text('Алекс'), findsOneWidget);
+    expect(find.text('Госномер: QA 123'), findsOneWidget);
+    expect(find.text('Рейтинг: 4.9 · Оценок: 17'), findsOneWidget);
+
+    driverName = 'Томас';
+    await refresh();
+    expect(find.text('Алекс'), findsNothing);
+    expect(find.text('Томас'), findsOneWidget);
+
+    status = 'cancelled';
+    await refresh();
+    expect(find.text('Твой водитель'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('cancel sends PATCH with bearer and requires server acknowledgement', () async {
     const orderId = '05cdbc84-0930-4c52-baa1-149a03190d78';
     final api = NativeOrdersApi('https://example.invalid', 'test-token',

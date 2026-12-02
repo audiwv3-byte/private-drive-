@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'demo_trip_store.dart';
 import 'passenger_demo.dart';
 import 'passenger_extra_services.dart';
+import 'passenger_orders_demo.dart';
+import 'first_ride_wheel_demo.dart';
 import 'vilnius_evening_backdrop.dart';
 import 'brand_logo.dart';
 import 'app_language.dart';
@@ -110,12 +112,80 @@ class PassengerRideEntry extends StatelessWidget {
       advanceDate: selectedDate, advanceTime: selectedTime);
   }
 
+  void _openTrips(BuildContext context) {
+    final api = ordersApi;
+    final store = tripStore;
+    if (api == null && store == null) return;
+    Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => PdPassengerLanguageScope(
+        child: api != null
+            ? NativeOrdersHistory(api: api)
+            : PassengerOrdersDemo(tripStore: store!),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
+    drawer: Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            const ListTile(title: Text('PRIVATE DRIVE')),
+            const Divider(),
+            ListTile(
+              key: const Key('passenger-menu-trips'),
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(pdTr(context, 'Мои поездки', 'Mano kelionės', 'My trips')),
+              enabled: ordersApi != null || tripStore != null,
+              onTap: ordersApi == null && tripStore == null ? null : () {
+                Navigator.pop(context);
+                _openTrips(context);
+              },
+            ),
+            ListTile(
+              key: const Key('passenger-menu-advance'),
+              leading: const Icon(Icons.event_available_outlined),
+              title: Text(pdTr(context, 'Предзаказ', 'Išankstinis užsakymas', 'Advance booking')),
+              onTap: () {
+                Navigator.pop(context);
+                _startAdvanceBooking(context);
+              },
+            ),
+            if (const bool.fromEnvironment('PD_ISOLATED_DEVICE_QA') ||
+                const bool.fromEnvironment('PD_INTERNAL_QA'))
+              ListTile(
+                key: const Key('passenger-menu-lucky-moment'),
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: Text(pdTr(context, 'Миг удачи', 'Sėkmės akimirka', 'Lucky moment')),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(context, MaterialPageRoute<void>(
+                    builder: (_) => const PdPassengerLanguageScope(child: FirstRideWheelDemo()),
+                  ));
+                },
+              ),
+            if (onBackToCabinets != null)
+              ListTile(
+                leading: const Icon(Icons.arrow_back),
+                title: Text(pdTr(context, 'Назад', 'Atgal', 'Back')),
+                onTap: () {
+                  Navigator.pop(context);
+                  onBackToCabinets!();
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
     appBar: AppBar(title: Text('PRIVATE DRIVE · ${pdLabel(context, 'Пассажир')}'),
-      leading: onBackToCabinets == null
-          ? null
-          : BackButton(onPressed: onBackToCabinets),
+      leading: Builder(builder: (menuContext) => IconButton(
+        key: const Key('passenger-menu'),
+        icon: const Icon(Icons.menu),
+        tooltip: pdTr(context, 'Меню', 'Meniu', 'Menu'),
+        onPressed: () => Scaffold.of(menuContext).openDrawer(),
+      )),
       actions: [
         const PdLanguageMenu(),
         if (onSignOut != null)

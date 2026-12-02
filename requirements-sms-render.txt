@@ -2,3 +2,6 @@ gunicorn>=23,<25
 psycopg[binary]>=3.2,<4
 Pillow>=12,<13
 PyJWT[crypto]>=2.12,<3
+
+Flask>=3.0.3,<4
+reportlab>=4.2,<5

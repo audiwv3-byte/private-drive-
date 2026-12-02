@@ -47,6 +47,13 @@ application = make_identity_app(application, database_url, sms_enabled=live,
 
 application = make_native_pilot_orders_app(application, database_url)
 
+# Explicit closed test on the existing dedicated database. Authentication,
+# provider configuration and server-issued roles remain unchanged.
+if os.environ.get("PD_CLOSED_TEST_ORDERS") == "YES":
+    from pd_closed_test_native import mount
+    application = mount(application, database_url)
+
+
 def _report_sms_setup():
     from pd_twilio_setup_diagnostics import inspect_setup
     print('PD_SMS_SETUP_STATUS ' + json.dumps(inspect_setup(os.environ)), flush=True)

@@ -63,3 +63,5 @@ if __name__=='__main__':
  result['client_button_markers']={text:core.count(text) for text in ('Как клиент','как клиент','Клиент','admin:client','role:client')}
  encrypt(result)
  print('INSPECT_RESET_DONE hosting_writes=0')
+
+# Recheck requested by the owner on 2026-12-02; hosting access remains read-only.

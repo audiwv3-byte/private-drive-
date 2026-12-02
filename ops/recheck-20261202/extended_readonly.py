@@ -5,6 +5,8 @@ console input, payment calls, or messages are performed. Only GET is used on the
 hosting API; SQLite copies are opened read-only in an ephemeral runner directory.
 """
 import ast
+import base64
+import gzip
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -220,7 +222,13 @@ def main():
             finally:connection.close()
             result['additional_databases'][path]=detail
     result['unlocated_referenced_database_names']=sorted(referenced_db_names-{'users.db','orders.db'}-{PurePosixPath(path).name for path in candidates})
-    encrypt(result)
+    # Current onboarding is needed only for local, synthetic profile/document tests.
+    onboarding=read_api('/files/path'+PROJECT+'pd_onboarding.py').content.decode('utf-8-sig')
+    ast.parse(onboarding)
+    result['private_onboarding_source']=onboarding
+    result['onboarding_sha256']=hashlib.sha256(onboarding.encode()).hexdigest()
+    compressed=base64.b64encode(gzip.compress(json.dumps(result,ensure_ascii=False).encode(),mtime=0)).decode()
+    encrypt({'payload_encoding':'gzip+base64','payload':compressed})
     print('EXTENDED_READONLY_DONE hosting_writes=0 login_attempts=0 payment_calls=0 private_results_encrypted=true')
 
 if __name__=='__main__':main()

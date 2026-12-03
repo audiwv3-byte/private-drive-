@@ -26,7 +26,10 @@ aside.right{grid-column:3;border-right:0;border-left:1px solid var(--line)}
 #tripChat input{width:100%;font:inherit;padding:9px;margin-bottom:8px;border-radius:6px;border:1px solid var(--line)}
 #chatMessages{max-height:15rem;overflow:auto;overflow-wrap:anywhere;padding-left:20px}
 .toolbar form{margin:0}.test-order strong{overflow-wrap:anywhere}.test-order button{margin-top:5px}
-.pilot-marker{border:1px solid #ffe2a3;border-radius:50%;background:#1b1713;color:#ffd889;display:grid;place-items:center;width:35px;height:35px;font-size:22px;box-shadow:0 2px 8px #000a}
+.pilot-marker{width:35px;height:35px;display:grid;place-items:center}
+.pilot-marker svg{width:29px;height:29px;overflow:visible;filter:drop-shadow(0 2px 3px #000b);fill:#54463a;stroke:#ffd783;stroke-width:1.75;stroke-linejoin:round}
+.pilot-marker[data-line="on"] svg{fill:#15120e}
+.pilot-marker[data-line="off"] svg{fill:#b3202c}
 .passenger-marker{border:2px solid #fff;border-radius:50%;background:#1684d8;color:#fff;display:grid;place-items:center;width:32px;height:32px;font-size:18px;box-shadow:0 2px 8px #000a}
 #glMap,#rasterMap{position:absolute;inset:0;background:#10100f}
 .map-actions{position:absolute;bottom:34px;left:16px;z-index:510;display:flex;gap:8px;flex-wrap:wrap}
@@ -529,6 +532,55 @@ const hasToken=typeof token==='string'&&/^pk\.[\w.-]+$/.test(token);
 const osmCredit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 let raster=null, vector=null, tileLayer=null, pilotPoint=null, pilotPoints=[];
 const pilotMarkers=new Map();
+const pilotPointEqual=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const pilotShortTurn=delta=>((delta+180)%360+360)%360-180;
+const pilotArrowSvg='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 28 16 22 4 28Z"/></svg>';
+function pilotDirection(a,b){
+    const radians=Math.PI/180;
+    const north=(b[0]-a[0])*radians;
+    const east=pilotShortTurn(b[1]-a[1])*radians*Math.cos((a[0]+b[0])*radians/2);
+    return Math.hypot(north,east)*6371000>=3 ? Math.atan2(east,north)/radians : null;
+}
+function drawPilotFrame(entry){
+    const [lat,lng]=entry.point;
+    if(entry.vector){
+        entry.marker.setLngLat([lng,lat]);
+        entry.marker.setRotation(entry.angle);
+    }else{
+        entry.marker.setLatLng([lat,lng]);
+        const svg=entry.element?.querySelector('svg');
+        if(svg)svg.style.transform='rotate('+entry.angle+'deg)';
+    }
+}
+function placePilot(entry,target,animate){
+    if(pilotPointEqual(entry.target,target))return;
+    if(entry.frame!==null){cancelAnimationFrame(entry.frame);entry.frame=null;}
+    const now=performance.now();
+    const from=entry.point;
+    const fromAngle=entry.angle;
+    const direction=pilotDirection(entry.target,target);
+    const turn=direction===null?0:pilotShortTurn(direction-fromAngle);
+    const longitudeDelta=pilotShortTurn(target[1]-from[1]);
+    const duration=Math.min(2500,Math.max(250,now-entry.lastFix-100));
+    entry.target=target;
+    entry.lastFix=now;
+    if(!animate){
+        entry.point=target;entry.angle=fromAngle+turn;drawPilotFrame(entry);
+        return;
+    }
+    function tick(time){
+        const t=Math.max(0,Math.min(1,(time-now)/duration));
+        entry.point=t===1?target:[from[0]+(target[0]-from[0])*t,from[1]+longitudeDelta*t];
+        entry.angle=fromAngle+turn*t;
+        drawPilotFrame(entry);
+        entry.frame=t<1?requestAnimationFrame(tick):null;
+    }
+    entry.frame=requestAnimationFrame(tick);
+}
+function removePilotMarker(entry){
+    if(entry.frame!==null)cancelAnimationFrame(entry.frame);
+    entry.marker.remove();
+}
 let passengerMarker=null, passengerPoint=null;
 new ResizeObserver(()=>{raster?.invalidateSize({pan:false});vector?.resize();}).observe($('map'));
 let night=true, mode3d=false, vectorReady=false;
@@ -537,36 +589,42 @@ const buildingLayer='pd-buildings-3d';
 
 function drawPilot(){
     if($('pilotBtn'))$('pilotBtn').disabled=!pilotPoint;
-    for(const [id,marker] of pilotMarkers){
+    for(const [id,entry] of pilotMarkers){
         if(!pilotPoints.some(p=>p.id===id)){
-            marker.remove();
+            removePilotMarker(entry);
             pilotMarkers.delete(id);
         }
     }
-    for(const {id,position} of pilotPoints){
+    const animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for(const {id,position,label:orderLabel,online} of pilotPoints){
+        if(!Array.isArray(position)||!Number.isFinite(position[0])||Math.abs(position[0])>90||
+            !Number.isFinite(position[1])||Math.abs(position[1])>180)continue;
         const [lat,lng]=position;
-        let marker=pilotMarkers.get(id);
-        const label=id==='pilot_test_2'?'Тестовый пилот 2':'Тестовый пилот';
-        if(vector){
-            if(!marker){
-                const arrow=document.createElement('span');
-                arrow.className='pilot-marker';
-                arrow.textContent='➤';
-                arrow.setAttribute('aria-label',label);
-                marker=new mapboxgl.Marker({element:arrow})
-                    .setLngLat([lng,lat])
-                    .setPopup(new mapboxgl.Popup().setText(label))
-                    .addTo(vector);
-            }else marker.setLngLat([lng,lat]);
-        }else if(raster){
-            if(!marker){
+        const label=orderLabel||(id==='pilot_test_2'?'Тестовый пилот 2':'Тестовый пилот');
+        const status=online===true?'На линии':online===false?'Не на линии':'Статус не подтверждён';
+        let entry=pilotMarkers.get(id);
+        if(!entry){
+            let element,marker;
+            if(vector){
+                element=document.createElement('span');
+                element.className='pilot-marker';
+                element.innerHTML=pilotArrowSvg;
+                marker=new mapboxgl.Marker({element,rotationAlignment:'map'})
+                    .setLngLat([lng,lat]).setPopup(new mapboxgl.Popup().setText(label)).addTo(vector);
+            }else if(raster){
                 marker=L.marker(position,{
                     title:label,
-                    icon:L.divIcon({className:'pilot-marker',html:'➤',iconSize:[35,35],iconAnchor:[17,17]})
+                    icon:L.divIcon({className:'pilot-marker',html:pilotArrowSvg,iconSize:[35,35],iconAnchor:[17,17]})
                 }).addTo(raster).bindTooltip(label);
-            }else marker.setLatLng(position);
-        }
-        if(marker)pilotMarkers.set(id,marker);
+                element=marker.getElement();
+            }
+            if(!marker||!element)continue;
+            entry={marker,element,vector:!!vector,point:position,target:position,angle:0,frame:null,lastFix:performance.now()};
+            pilotMarkers.set(id,entry);
+        }else placePilot(entry,position,animate);
+        entry.element.dataset.line=online===true?'on':online===false?'off':'unknown';
+        entry.element.setAttribute('aria-label',label+' · '+status);
+        entry.element.title=label+' · '+status;
     }
 }
 function drawPassenger(){
@@ -605,7 +663,7 @@ function updateSharedPositions(snapshot){
     pilotPoint=pilotPoints[0]?.position??null;
     passengerPoint=snapshot.passenger_position??null;
     $('mapStatus').textContent=[
-        pilotPoint?'Золотые метки — тестовые пилоты.':'',
+        pilotPoint?'Стрелки с золотой окантовкой — тестовые водители.':'',
         passengerPoint?'Синяя метка — тестовый пассажир.':'',
     ].filter(Boolean).join(' ')||'Метки появятся, когда пилот или пассажир поделятся GPS.';
     drawPilot();
@@ -644,8 +702,9 @@ function rasterStyle(mapbox){
         'Резервная карта OpenStreetMap';
 }
 function useRaster(){
-    if(vector){vector.remove();vector=null;}
+    for(const entry of pilotMarkers.values())removePilotMarker(entry);
     pilotMarkers.clear();
+    if(vector){vector.remove();vector=null;}
     passengerMarker=null;
     $('glMap').hidden=true;
     $('rasterMap').hidden=false;

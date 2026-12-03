@@ -10,11 +10,46 @@ from pd_dispatch_persistent import validated_order, fingerprint
 from pd_native_order_quote import validated_details
 from pd_native_auth_postgres_session_lifecycle import _digest
 
+def _prepare_payment(db, environ, order_ref, digest, observed_at, reply):
+    provider = None
+    try:
+        order_id = str(uuid.UUID(order_ref))
+        if environ["REQUEST_METHOD"] == "POST":
+            length = int(environ.get("CONTENT_LENGTH", "0"))
+            if not 0 < length <= 256 or environ.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
+                raise ValueError()
+            raw = environ["wsgi.input"].read(length)
+            data = json.loads(raw)
+            if len(raw) != length or not isinstance(data, dict) or set(data) != {"provider"}:
+                raise ValueError()
+            provider = data["provider"]
+            if provider not in ("stripe", "paypal"):
+                raise ValueError()
+    except (ValueError, KeyError, TypeError):
+        return reply("400 Bad Request", {"error": "invalid_payment_request"})
+
+    result = db.execute(
+        "SELECT public.pd_qa_native_payment_prepare(%s,%s::uuid,%s,%s)",
+        (digest, order_id, provider, observed_at),
+    ).fetchone()[0]
+    if "error" in result:
+        codes = {
+            "invalid_session": "401 Unauthorized",
+            "passenger_required": "403 Forbidden",
+            "order_not_found": "404 Not Found",
+            "invalid_provider": "400 Bad Request",
+        }
+        return reply(codes.get(result["error"], "409 Conflict"), result)
+    return reply("201 Created" if result.get("created") else "200 OK", result)
+
+
 def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False):
     def app(environ, start_response):
         path = environ.get("PATH_INFO", "")
         invoice = qa_booking and path.startswith("/native-orders/invoice/")
-        if path != "/native-orders" and not invoice:
+        payment_prefix = "/native-orders/payment/"
+        payment = qa_booking and path.startswith(payment_prefix)
+        if path != "/native-orders" and not invoice and not payment:
             return next_app(environ, start_response)
 
         def reply(code, data):
@@ -30,7 +65,11 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
                 or os.getenv("PD_DISPATCH_ORDERS_DATABASE_URL") != database_url):
             return reply("503 Service Unavailable", {"error":"orders_disabled"})
         method = environ.get("REQUEST_METHOD")
-        if method not in (("GET",) if invoice else ("GET", "POST", "PATCH")):
+        if payment and (os.getenv("PD_QA_UUID_PAYMENT_PREPARE") != "1"
+                        or os.getenv("PD_NATIVE_SMS_LIVE") != "NO"):
+            return reply("503 Service Unavailable", {"error": "payment_preparation_disabled"})
+        methods = ("GET",) if invoice else ("GET", "POST") if payment else ("GET", "POST", "PATCH")
+        if method not in methods:
             return reply("405 Method Not Allowed", {"error":"method_not_allowed"})
         auth = environ.get("HTTP_AUTHORIZATION", "")
         token = auth[7:] if auth.startswith("Bearer ") else ""
@@ -40,6 +79,9 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
         try:
             with psycopg.connect(database_url, connect_timeout=4,
                                  options="-c statement_timeout=4000") as db:
+                if payment:
+                    return _prepare_payment(db, environ, path[len(payment_prefix):],
+                                            digest, int(clock()), reply)
                 session = db.execute(
                     "SELECT user_id,server_role FROM public.pd_validate_native_session(%s,%s)",
                     (digest, int(clock()))).fetchone()

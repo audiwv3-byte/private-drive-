@@ -69,6 +69,12 @@ def prepare(*, mobile_codes=None, dispatcher_password=None, phone_outbox=None, w
                 public.pd_qa27_write_gps(text,uuid,boolean,double precision,double precision,bigint,bigint),
                 public.pd_qa27_dispatch_gps(uuid,bigint) TO qa39_cabin_api
         """)
+        if os.environ.get("PD_QA_UUID_PAYMENT_PREPARE") == "1":
+            db.execute(Path("migrations/qa_native_payment_prepare.sql").read_text())
+            db.execute("""
+                GRANT EXECUTE ON FUNCTION public.pd_qa_native_payment_prepare(text,uuid,text,bigint)
+                TO qa39_cabin_api
+            """)
         for identity, token in tokens.items():
             user_id = "qa39-" + identity
             role = "pilot" if identity == "pilot" else "passenger"

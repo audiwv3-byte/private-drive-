@@ -148,7 +148,10 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
                 total = quote["quoted_total_cents"] if quote is not None else None
                 quote_required = quote["quote_required"] if quote is not None else True
                 order_id = str(uuid.uuid4())
-                inserted = db.execute("""INSERT INTO public.pd_dispatch_orders
+                # Legacy bank selections remain readable and replayable.
+                # New bank-transfer orders must not enter the QA queue.
+                bank_transfer = has_payment and details["payment_method"] == "bank"
+                inserted = None if bank_transfer else db.execute("""INSERT INTO public.pd_dispatch_orders
                     (id,source,source_order_id,fingerprint,origin,destination,trip_date,trip_time)
                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                     ON CONFLICT(source,source_order_id) DO NOTHING RETURNING id""",
@@ -167,6 +170,8 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
                         FROM public.pd_dispatch_orders o JOIN public.pd_native_order_owners n ON n.order_id=o.id
                         WHERE o.source=%s AND o.source_order_id=%s AND n.user_id=%s""",
                         (source,original,uid)).fetchone()
+                    if bank_transfer and not existing:
+                        return reply("422 Unprocessable Entity", {"error":"payment_method_unavailable"})
                     if not existing or existing[1] != fp:
                         return reply("409 Conflict", {"error":"request_conflict"})
                     order_id, status = str(existing[0]), existing[2]

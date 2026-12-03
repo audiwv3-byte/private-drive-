@@ -72,7 +72,8 @@ def prepare(*, mobile_codes=None, dispatcher_password=None, phone_outbox=None, w
         if os.environ.get("PD_QA_UUID_PAYMENT_PREPARE") == "1":
             db.execute(Path("migrations/qa_native_payment_prepare.sql").read_text())
             db.execute("""
-                GRANT EXECUTE ON FUNCTION public.pd_qa_native_payment_prepare(text,uuid,text,bigint)
+                GRANT EXECUTE ON FUNCTION public.pd_qa_native_payment_prepare(text,uuid,text,bigint),
+                    public.pd_qa_native_payment_bind_checkout(text,uuid,uuid,text,text,bigint)
                 TO qa39_cabin_api
             """)
         for identity, token in tokens.items():

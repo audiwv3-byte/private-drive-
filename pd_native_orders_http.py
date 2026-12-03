@@ -10,7 +10,7 @@ from pd_dispatch_persistent import validated_order, fingerprint
 from pd_native_order_quote import validated_details
 from pd_native_auth_postgres_session_lifecycle import _digest
 
-def _prepare_payment(db, environ, order_ref, digest, observed_at, reply):
+def _prepare_payment(db, environ, order_ref, digest, observed_at, reply, *, checkout=False):
     provider = None
     try:
         order_id = str(uuid.UUID(order_ref))
@@ -40,7 +40,40 @@ def _prepare_payment(db, environ, order_ref, digest, observed_at, reply):
             "invalid_provider": "400 Bad Request",
         }
         return reply(codes.get(result["error"], "409 Conflict"), result)
+    if checkout:
+        return _open_sandbox_checkout(db, result, digest, observed_at, reply)
+    for field in ("checkout_id", "checkout_url", "checkout_window_open"):
+        result.pop(field, None)
     return reply("201 Created" if result.get("created") else "200 OK", result)
+
+
+def _open_sandbox_checkout(db, attempt, digest, observed_at, reply):
+    from pd_qa_payment_sandbox import SandboxCheckoutError, SandboxUnavailable, create_checkout
+
+    if not attempt.get("checkout_id"):
+        if not attempt.get("checkout_window_open"):
+            return reply("409 Conflict", {"error": "sandbox_checkout_window_closed"})
+        # The attempt UUID survives a timeout or crash and is reused with the provider.
+        db.commit()
+        try:
+            checkout_id, checkout_url = create_checkout(attempt)
+        except SandboxUnavailable:
+            return reply("503 Service Unavailable", {"error": "sandbox_not_configured"})
+        except SandboxCheckoutError:
+            return reply("502 Bad Gateway", {"error": "sandbox_checkout_unavailable"})
+        stored = db.execute(
+            "SELECT public.pd_qa_native_payment_bind_checkout(%s,%s::uuid,%s::uuid,%s,%s,%s)",
+            (digest, attempt["order_id"], attempt["attempt_id"], checkout_id, checkout_url, observed_at),
+        ).fetchone()[0]
+        if "error" in stored:
+            return reply("409 Conflict", stored)
+        attempt.update(stored)
+    return reply("200 OK", {
+        "order_id": attempt["order_id"], "attempt_id": attempt["attempt_id"],
+        "provider": attempt["provider"], "amount_cents": attempt["amount_cents"],
+        "currency": attempt["currency"], "state": "checkout_created",
+        "checkout_url": attempt["checkout_url"], "payment_mode": "sandbox",
+    })
 
 
 def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False):
@@ -49,6 +82,7 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
         invoice = qa_booking and path.startswith("/native-orders/invoice/")
         payment_prefix = "/native-orders/payment/"
         payment = qa_booking and path.startswith(payment_prefix)
+        checkout = payment and path.endswith("/checkout")
         if path != "/native-orders" and not invoice and not payment:
             return next_app(environ, start_response)
 
@@ -68,7 +102,11 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
         if payment and (os.getenv("PD_QA_UUID_PAYMENT_PREPARE") != "1"
                         or os.getenv("PD_NATIVE_SMS_LIVE") != "NO"):
             return reply("503 Service Unavailable", {"error": "payment_preparation_disabled"})
-        methods = ("GET",) if invoice else ("GET", "POST") if payment else ("GET", "POST", "PATCH")
+        if checkout and (os.getenv("PD_QA_UUID_PROVIDER_CHECKOUT") != "1"
+                         or os.getenv("PD_QA42_LOCAL") != "YES"):
+            return reply("503 Service Unavailable", {"error": "sandbox_checkout_disabled"})
+        methods = (("GET",) if invoice else ("POST",) if checkout else
+                   ("GET", "POST") if payment else ("GET", "POST", "PATCH"))
         if method not in methods:
             return reply("405 Method Not Allowed", {"error":"method_not_allowed"})
         auth = environ.get("HTTP_AUTHORIZATION", "")
@@ -80,8 +118,11 @@ def make_orders_app(next_app, database_url, *, clock=time.time, qa_booking=False
             with psycopg.connect(database_url, connect_timeout=4,
                                  options="-c statement_timeout=4000") as db:
                 if payment:
-                    return _prepare_payment(db, environ, path[len(payment_prefix):],
-                                            digest, int(clock()), reply)
+                    order_ref = path[len(payment_prefix):]
+                    if checkout:
+                        order_ref = order_ref.removesuffix("/checkout")
+                    return _prepare_payment(db, environ, order_ref, digest, int(clock()), reply,
+                                            checkout=checkout)
                 session = db.execute(
                     "SELECT user_id,server_role FROM public.pd_validate_native_session(%s,%s)",
                     (digest, int(clock()))).fetchone()

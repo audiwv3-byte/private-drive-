@@ -18,7 +18,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_native_payment_prepare_serializes_concurrent_requests():
+def test_native_payment_prepare_serializes_concurrent_requests(monkeypatch):
     app, tokens, _, _ = prepare()
     client = Client(app)
     owner = {"Authorization": f"Bearer {tokens['passenger']}"}
@@ -88,6 +88,23 @@ def test_native_payment_prepare_serializes_concurrent_requests():
     assert first["state"] == second["state"] == "prepared"
     assert first["payment_mode"] == second["payment_mode"] == "disabled"
     assert "checkout_url" not in first
+
+    import pd_qa_payment_sandbox
+    monkeypatch.setenv("PD_QA_UUID_PROVIDER_CHECKOUT", "1")
+    mocked_calls = []
+
+    def sandbox(attempt):
+        mocked_calls.append(attempt["attempt_id"])
+        return "cs_test_checkout_qa", "https://checkout.stripe.com/c/pay/cs_test_checkout_qa"
+
+    monkeypatch.setattr(pd_qa_payment_sandbox, "create_checkout", sandbox)
+    checkout_path = path + "/checkout"
+    opened = client.post(checkout_path, headers=owner, json={"provider": "stripe"})
+    assert opened.status_code == 200 and opened.json["state"] == "checkout_created", opened.json
+    assert opened.json["attempt_id"] == first["attempt_id"]
+    assert client.post(checkout_path, headers=owner, json={"provider": "stripe"}).json == opened.json
+    assert mocked_calls == [first["attempt_id"]]
+    assert "checkout_url" not in client.get(path, headers=owner).json
 
     another = book()
     assign(another)

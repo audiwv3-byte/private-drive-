@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS public.pd_qa_native_payment_attempts (
     currency text NOT NULL CHECK (currency = 'EUR'),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+ALTER TABLE public.pd_qa_native_payment_attempts
+    ADD COLUMN IF NOT EXISTS checkout_id text,
+    ADD COLUMN IF NOT EXISTS checkout_url text;
+CREATE UNIQUE INDEX IF NOT EXISTS pd_qa_checkout_provider_id
+    ON public.pd_qa_native_payment_attempts (provider, checkout_id)
+    WHERE checkout_id IS NOT NULL;
 REVOKE ALL ON TABLE public.pd_qa_native_payment_attempts FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION public.pd_qa_native_payment_prepare(
@@ -78,10 +84,48 @@ BEGIN
     RETURN jsonb_build_object(
         'order_id', target_order, 'order_status', order_status, 'attempt_id', attempt.attempt_id,
         'provider', attempt.provider, 'amount_cents', attempt.amount_cents, 'currency', attempt.currency,
-        'state', 'prepared', 'created', created, 'payment_mode', 'disabled'
+        'state', 'prepared', 'created', created, 'payment_mode', 'disabled',
+        'checkout_id', attempt.checkout_id, 'checkout_url', attempt.checkout_url,
+        'checkout_window_open', attempt.created_at + interval '15 minutes' > clock_timestamp()
     );
 END
 $$;
 REVOKE ALL ON FUNCTION public.pd_qa_native_payment_prepare(text,uuid,text,bigint) FROM PUBLIC;
+
+-- Bind the provider reference only for the same owner, attempt and still assigned order.
+CREATE OR REPLACE FUNCTION public.pd_qa_native_payment_bind_checkout(
+    supplied_digest text, target_order uuid, target_attempt uuid,
+    provider_checkout_id text, provider_checkout_url text, observed_at bigint
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    bound record;
+BEGIN
+    SELECT p.checkout_id, p.checkout_url INTO bound
+      FROM public.pd_validate_native_session(
+           supplied_digest, GREATEST(observed_at, floor(extract(epoch FROM clock_timestamp()))::bigint)
+      ) s
+      JOIN public.pd_native_order_owners n ON n.user_id = s.user_id
+      JOIN public.pd_dispatch_orders o ON o.id = n.order_id
+      JOIN public.pd_qa_native_payment_attempts p ON p.order_id = o.id
+     WHERE s.server_role = 'passenger' AND o.id = target_order AND p.attempt_id = target_attempt
+       AND o.status IN ('assigned', 'approaching', 'arrived')
+       AND EXISTS (SELECT 1 FROM public.pd_native_order_assignments a WHERE a.order_id = o.id)
+     FOR UPDATE OF o, p;
+    IF NOT FOUND THEN RETURN jsonb_build_object('error', 'checkout_order_unavailable'); END IF;
+    IF bound.checkout_id IS NULL THEN
+        UPDATE public.pd_qa_native_payment_attempts
+           SET checkout_id = provider_checkout_id, checkout_url = provider_checkout_url
+         WHERE order_id = target_order;
+        RETURN jsonb_build_object('checkout_id', provider_checkout_id, 'checkout_url', provider_checkout_url);
+    END IF;
+    IF bound.checkout_id <> provider_checkout_id THEN
+        RETURN jsonb_build_object('error', 'checkout_provider_mismatch');
+    END IF;
+    RETURN jsonb_build_object('checkout_id', bound.checkout_id, 'checkout_url', bound.checkout_url);
+END
+$$;
+REVOKE ALL ON FUNCTION public.pd_qa_native_payment_bind_checkout(text,uuid,uuid,text,text,bigint) FROM PUBLIC;
 
 COMMIT;

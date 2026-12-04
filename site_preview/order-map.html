@@ -376,11 +376,11 @@ if(airportDirection){
  $('from').value=airportDirection==='to'?vilnius:airportLabel;
  $('to').value=airportDirection==='to'?airportLabel:vilnius;
  updateAirportDirection();
- document.querySelector('h1').textContent='Трансфер · 40 €';
- document.querySelector('.booking-intro').textContent='Трансфер аэропорт ↔ Вильнюс · 40 €. Уточни адрес подачи и выбери дату и время.';
+ document.querySelector('h1').textContent='Трансфер · 30 €';
+ document.querySelector('.booking-intro').textContent='Трансфер аэропорт ↔ Вильнюс · 30 €. Уточни адрес подачи и выбери дату и время.';
  const fare=document.createElement('p');
  fare.className='note route-context';
- fare.textContent='Стоимость трансфера: 40 €. Дополнительные услуги оплачиваются отдельно.';
+ fare.textContent='Стоимость трансфера: 30 €. Дополнительные услуги оплачиваются отдельно.';
  $('sheetBody').querySelector('.booking-intro').after(fare);
 }
 if(preorder){
@@ -735,7 +735,7 @@ $('orderForm').addEventListener('submit',async e=>{
  const climateChoice=chosenTemperature===null?'':chosenTemperature+' °C';
 
  const draft=[
-  airportDirection?'PRIVATE DRIVE — трансфер аэропорт · 40 €':preorder?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
+  airportDirection?'PRIVATE DRIVE — трансфер аэропорт · 30 €':preorder?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
   'Откуда: '+from,
   'Куда: '+to,
   date?'Дата/время: '+date.replace('T',' '):'',

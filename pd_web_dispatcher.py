@@ -314,7 +314,8 @@ def register(app, core):
 
     if passwords and os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
         from pd_site_analytics import register as register_site_analytics
-        register_site_analytics(app, authorized, passwords.connect)
+        register_site_analytics(app, authorized, passwords.connect,
+                                aggregate_qa=app.name == "private_drive_dispatcher_staging")
 
     from pd_dispatch_persistent import enabled as persistent_queue_ready
     from pd_dispatch_persistent import register as register_persistent_queue

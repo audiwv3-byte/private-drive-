@@ -40,6 +40,17 @@ main{max-width:1000px;margin:auto}a{color:#edcc86}
 table{width:100%;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px solid #6e563b;text-align:left}
 .wide{overflow:auto}</style>
 <main><a href="/dispatch">← Диспетчерская</a><h1>Маркетинг за 30 дней</h1>
+{% if aggregate is not none %}
+<h2>Автоматический счётчик · только тестовый сайт</h2>
+<p>Это открытия страниц и переходы по тестовым ссылкам, не уникальные люди. Эти цифры не складываются с визитами по согласию и не описывают рабочий privatedrive.lt.</p>
+{% if aggregate.pages or aggregate.links %}
+<div class="wide"><table><thead><tr><th>Тестовая страница</th><th>Источник</th><th>Открытия</th></tr></thead><tbody>
+{% for page, source, total in aggregate.pages %}<tr><th scope="row">{{page}}</th><td>{{source}}</td><td>{{total}}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>Отдельно переходы по тестовым ссылкам: {% for source, total in aggregate.links %}{{source}}: {{total}}{% if not loop.last %}; {% endif %}{% else %}нет данных{% endfor %}.</p>
+{% else %}<p>Данных автоматического счётчика пока нет.</p>{% endif %}
+{% endif %}
+<h2>Визиты по согласию</h2>
 <p>Только визиты сайта с согласием на аналитику. Один визит относится к первому зафиксированному источнику в отчётном окне.</p>
 {% if not available %}<p>Данные о переходах пока не поступали.</p>{% endif %}
 <div class="wide"><table><thead><tr><th>Источник</th><th>Визиты</th>
@@ -131,7 +142,10 @@ def normalize(payload):
     return visit, page, event, source.lower(), campaign.lower()
 
 
-def register(app, authorized, connect):
+def register(app, authorized, connect, *, aggregate_qa=False):
+    if aggregate_qa:
+        from pd_site_aggregate import register as register_aggregates
+        register_aggregates(app, connect)
     schema_lock = Lock()
     initialized = False
 
@@ -205,6 +219,7 @@ def register(app, authorized, connect):
             return redirect(url_for("pd_dispatch_login"))
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(days=30)
+        aggregate = None
         try:
             with connect() as conn:
                 conn.execute("SET TRANSACTION READ ONLY")
@@ -219,8 +234,18 @@ def register(app, authorized, connect):
         except Exception as exc:
             app.logger.warning("Marketing report unavailable (%s)", type(exc).__name__)
             available, rows, follower_rows = False, [], []
+        if aggregate_qa:
+            from pd_site_aggregate import Summary, summary
+            try:
+                with connect() as conn:
+                    conn.execute("SET TRANSACTION READ ONLY")
+                    aggregate = summary(conn)
+            except Exception as exc:
+                app.logger.warning("Aggregate report unavailable (%s)", type(exc).__name__)
+                aggregate = Summary([], [])
         return Response(
             render_template_string(MARKETING_REPORT, available=available, channels=marketing_totals(rows),
+                                   aggregate=aggregate,
                                    followers=follower_totals(follower_rows)),
             content_type="text/html; charset=utf-8",
             headers={

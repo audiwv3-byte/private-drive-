@@ -174,6 +174,17 @@
  #partners .partner-feature,.friends-main .partner-feature{height:290px;min-height:290px}
 }
 
+/* Homepage: keep partner names, photos and actions in distinct rows. */
+#partners .partner-feature.partner-separated{height:auto;min-height:0;gap:8px;justify-content:flex-start;align-items:stretch;flex-wrap:nowrap}
+#partners .partner-feature.partner-separated+.partner-feature.partner-separated{margin-top:0}
+#partners .partner-feature.partner-separated::after{content:none}
+#partners .partner-separated .partner-card-heading{font:700 clamp(.88rem,3.8vw,1.08rem)/1.16 Georgia,serif;color:#f5dcad;margin:0;min-height:2.33em;overflow-wrap:anywhere}
+#partners .partner-separated .partner-tech-icon.partner-avatar{position:relative;inset:auto;z-index:auto;width:100%;height:auto;aspect-ratio:4/5;border-radius:8px}
+#partners .partner-separated .partner-avatar img{object-fit:contain;object-position:center;filter:none}
+#partners .partner-separated .partner-info{margin:0}
+#partners .partner-separated .partner-info p{margin:0}
+#partners .partner-separated .partner-links,#partners .partner-separated>a.button{margin-top:auto}
+@media(max-width:360px){#partners .partner-separated .partner-card-heading{min-height:0}}
 </style>
   <link rel="stylesheet" href="assets/ride-comfort.css">
   <link rel="alternate" hreflang="lt" href="https://privatedrive.lt/lt.html">
@@ -283,19 +294,21 @@
 <section id="partners" class="section wrap">
       <h2><a class="catalog-heading partner-section-title" href="friends.html" aria-label="Открыть страницу Наши друзья"><span>Наши друзья</span><span class="catalog-heading-motion" aria-hidden="true">🤝 ↗</span></a></h2>
       <div class="partner-photo-grid">
-      <div class="partner-feature">
+      <div class="partner-feature partner-separated">
+        <h3 class="partner-card-heading">Work.www | IT-разработка</h3>
         <div class="partner-tech-icon partner-avatar" aria-label="Фото профиля AI Fast Work"><img src="assets/ai-fast-work-portrait.webp" width="112" height="112" loading="lazy" alt="Синий робот — аватар AI Fast Work"></div>
-        <div class="partner-info"><h3>Work.www | IT-разработка</h3><span class="partner-role">IT-разработка · Друг PRIVATE DRIVE</span><p>Сайты и веб-сервисы, приложения, боты для заявок, записи и продаж. · +370 660 21552</p></div>
+        <div class="partner-info"><p>Сайты и веб-сервисы, приложения, боты для заявок, записи и продаж. · +370 660 21552</p></div>
         <div class="partner-links"><a class="button outline" href="https://t.me/ai_fast_work" target="_blank" rel="noopener noreferrer" aria-label="Telegram @ai_fast_work">Telegram</a><a class="button outline" href="https://www.instagram.com/ai_fast_work/" target="_blank" rel="noopener noreferrer">Instagram</a></div>
       </div>
-      <div class="partner-feature partner-florist">
+      <div class="partner-feature partner-florist partner-separated">
+        <h3 class="partner-card-heading">Liana Flowers | Цветы и букеты</h3>
         <div class="partner-tech-icon partner-avatar" aria-label="Иллюстрация для Liana Flowers"><img src="assets/liana-flowers-bouquet.webp" width="112" height="112" loading="lazy" alt="Светлый букет роз и эвкалипта — иллюстрация"></div>
-        <div class="partner-info"><h3>Liana Flowers | Цветы и букеты</h3><span class="partner-role">Цветочный магазин · Вильнюс</span><p>Букеты и цветы для особых случаев. Geležinkelio g. 6, Vilnius · +370 648 23574</p></div>
+        <div class="partner-info"><p>Букеты и цветы для особых случаев. Geležinkelio g. 6, Vilnius · +370 648 23574</p></div>
         <a class="button outline" href="https://www.instagram.com/liana_florist_vilnius/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
       </div>
       </div>
     </section>
-    <section id="about" class="section shaded"><div class="wrap contact-block"><div><h2>PRIVATE DRIVE</h2><p>Индивидуальные поездки на Toyota RAV4 Hybrid, такси в Вильнюсе, трансферы по Литве и Европе.</p></div><div><h2>Заказ поездки</h2><p>Задай маршрут, дату и пожелания — мы уточним доступность и стоимость.</p><a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a></div></div></section>
+    <section id="about" class="section shaded"><div class="wrap contact-block"><div><h2>PRIVATE DRIVE</h2></div><div><h2>Заказ поездки</h2><p>Задай маршрут, дату и пожелания — мы уточним доступность и стоимость.</p><a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a></div></div></section>
     <section id="contact" class="section wrap">
   <div class="contact-payment-layout">
     <div class="contact-main">

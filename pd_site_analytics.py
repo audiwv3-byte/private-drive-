@@ -5,6 +5,8 @@ from threading import Lock
 
 from flask import Response, abort, redirect, render_template_string, request, url_for
 
+from pd_site_aggregate import CHANNELS, SOURCES
+
 ORIGIN = "https://privatedrive.lt"
 PAGES = {"/", "/services.html", "/directions.html", "/order-map.html", "/documents.html"}
 EVENTS = {"view", "booking", "telegram"}
@@ -40,19 +42,21 @@ main{max-width:1000px;margin:auto}a{color:#edcc86}
 table{width:100%;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px solid #6e563b;text-align:left}
 .wide{overflow:auto}</style>
 <main><a href="/dispatch">← Диспетчерская</a><h1>Маркетинг за 30 дней</h1>
+<p>Рабочий сайт: <a href="{{ site_url }}">privatedrive.lt</a>. Его визиты показаны отдельно ниже, когда посетитель согласился на аналитику.</p>
 {% if aggregate is not none %}
 <h2>Автоматический счётчик · только тестовый сайт</h2>
 <p>Это открытия страниц и переходы по тестовым ссылкам, не уникальные люди. Эти цифры не складываются с визитами по согласию и не описывают рабочий privatedrive.lt.</p>
-{% if aggregate.pages or aggregate.links %}
-<div class="wide"><table><thead><tr><th>Тестовая страница</th><th>Источник</th><th>Открытия</th></tr></thead><tbody>
-{% for page, source, total in aggregate.pages %}<tr><th scope="row">{{page}}</th><td>{{source}}</td><td>{{total}}</td></tr>{% endfor %}
+<p>Всего открытий тестового сайта: {{ qa_total }}. Открытия страниц и переходы по ссылкам не складываются.</p>
+<div class="wide"><table><thead><tr><th>Источник</th><th>Открытия тестового сайта</th><th>Переходы по ссылке</th><th>Ссылка для проверки</th></tr></thead><tbody>
+{% for label, opens, clicks, link in qa_channels %}<tr><th scope="row">{{ label }}</th>
+<td>{{ opens }}</td><td>{{ clicks if link else '—' }}</td>
+<td>{% if link %}<a href="{{ link }}">Тестовая ссылка</a>{% else %}—{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
-<p>Отдельно переходы по тестовым ссылкам: {% for source, total in aggregate.links %}{{source}}: {{total}}{% if not loop.last %}; {% endif %}{% else %}нет данных{% endfor %}.</p>
-{% else %}<p>Данных автоматического счётчика пока нет.</p>{% endif %}
 {% endif %}
 <h2>Визиты по согласию</h2>
 <p>Только визиты сайта с согласием на аналитику. Один визит относится к первому зафиксированному источнику в отчётном окне.</p>
 {% if not available %}<p>Данные о переходах пока не поступали.</p>{% endif %}
+<p>Всего визитов с согласием: {{ site_visits if available else 'Нет данных' }}.</p>
 <div class="wide"><table><thead><tr><th>Источник</th><th>Визиты</th>
 <th>Открыли форму</th><th>Перешли в Telegram</th></tr></thead><tbody>
 {% for label, totals in channels %}<tr><th scope="row">{{ label }}</th>
@@ -71,14 +75,23 @@ table{width:100%;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px
 <p>Расходы и показы из рекламных кабинетов: пока не подключены.</p>
 </main></html>"""
 
-MARKETING_CHANNELS = (
-    ("Instagram", {"instagram", "ig", "instagram.com", "l.instagram.com"}),
-    ("Facebook", {"facebook", "fb", "facebook.com", "l.facebook.com", "m.facebook.com"}),
-    ("TikTok", {"tiktok", "tiktok.com", "tt"}),
-    ("Google", {"google", "google.com", "google.lt", "google_business"}),
-    ("Telegram", {"telegram", "t.me", "tg"}),
-    ("Прямой переход", {"direct"}),
-)
+MARKETING_CHANNELS = tuple(
+    (label, {key} | aliases | hosts)
+    for key, (label, aliases, hosts) in CHANNELS.items()
+) + (("Сайт · прямой переход", {"direct"}),)
+
+
+def qa_source_totals(aggregate, build_link):
+    opens = {}
+    for _, label, total in aggregate.pages:
+        opens[label] = opens.get(label, 0) + total
+    clicks = dict(aggregate.links)
+    return sum(opens.values()), [
+        (label, opens.get(label, 0), clicks.get(label, 0), build_link(key) if key in CHANNELS else None)
+        for key, label in SOURCES.items()
+    ]
+
+
 MARKETING_REPORT_SQL = """
     WITH per_event AS (
         SELECT visit, source, event,
@@ -243,9 +256,14 @@ def register(app, authorized, connect, *, aggregate_qa=False):
             except Exception as exc:
                 app.logger.warning("Aggregate report unavailable (%s)", type(exc).__name__)
                 aggregate = Summary([], [])
+        qa_total, qa_channels = (0, [])
+        if aggregate is not None:
+            qa_total, qa_channels = qa_source_totals(aggregate, lambda key: url_for("pd_qa_traffic_link", source=key))
+        channels = marketing_totals(rows)
         return Response(
-            render_template_string(MARKETING_REPORT, available=available, channels=marketing_totals(rows),
-                                   aggregate=aggregate,
+            render_template_string(MARKETING_REPORT, available=available, channels=channels,
+                                   aggregate=aggregate, qa_total=qa_total, qa_channels=qa_channels,
+                                   site_url=ORIGIN, site_visits=sum(totals[0] for _, totals in channels),
                                    followers=follower_totals(follower_rows)),
             content_type="text/html; charset=utf-8",
             headers={

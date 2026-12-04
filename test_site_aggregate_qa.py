@@ -61,3 +61,16 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(infer_source("", "https://l.facebook.com.evil.example"),"other")
         self.assertEqual(infer_source("unknown-raw-id",""),"other")
         self.assertEqual(infer_source("",""),"other")
+
+    def test_new_platform_links_and_referrers_are_independent(self):
+        for key, host in {
+            "threads":"www.threads.net", "bluesky":"bsky.app", "pinterest":"pin.it",
+            "youtube":"youtu.be", "twitch":"m.twitch.tv",
+        }.items():
+            with self.subTest(key=key):
+                response = self.req("/qa/traffic/go/" + key)
+                self.assertEqual(response.status_code, 302)
+                self.req(response.location)
+                self.req("/services", headers={"Referer":"https://" + host + "/sample"})
+                self.assertEqual(self.counted[-3:], [("link","/",key), ("page","/",key), ("page","/services",key)])
+                self.assertEqual(infer_source("", f"https://{host}.example/"), "other")

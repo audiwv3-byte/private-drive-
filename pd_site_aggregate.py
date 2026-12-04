@@ -6,9 +6,21 @@ from urllib.parse import urlsplit
 
 from flask import abort, redirect, request
 
-SOURCES = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok",
-           "google": "Google", "telegram": "Telegram", "other": "Другие / не указан"}
-ALIASES = {"ig": "instagram", "fb": "facebook", "tt": "tiktok", "tg": "telegram"}
+CHANNELS = {
+    "instagram": ("Instagram", {"ig"}, {"instagram.com", "www.instagram.com", "l.instagram.com"}),
+    "facebook": ("Facebook", {"fb"}, {"facebook.com", "www.facebook.com", "m.facebook.com", "l.facebook.com", "lm.facebook.com"}),
+    "tiktok": ("TikTok", {"tt"}, {"tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"}),
+    "google": ("Google", {"google_business", "google_maps"}, {"google.com", "www.google.com", "google.lt", "www.google.lt", "maps.google.com", "maps.app.goo.gl"}),
+    "telegram": ("Telegram", {"tg"}, {"t.me", "telegram.org", "web.telegram.org"}),
+    "threads": ("Threads", set(), {"threads.com", "www.threads.com", "l.threads.com", "threads.net", "www.threads.net", "l.threads.net"}),
+    "bluesky": ("Bluesky", {"bsky"}, {"bsky.app", "www.bsky.app"}),
+    "pinterest": ("Pinterest", {"pin"}, {"pinterest.com", "www.pinterest.com", "pin.it", "pinterest.co.uk", "www.pinterest.co.uk"}),
+    "youtube": ("YouTube", {"yt"}, {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}),
+    "twitch": ("Twitch", set(), {"twitch.tv", "www.twitch.tv", "m.twitch.tv"}),
+}
+SOURCES = {key: label for key, (label, _, _) in CHANNELS.items()} | {"other": "Другие / не указан"}
+ALIASES = {alias: key for key, (_, aliases, _) in CHANNELS.items() for alias in aliases}
+HOSTS = {host: key for key, (_, _, hosts) in CHANNELS.items() for host in hosts}
 PAGES = {"/": "Главная QA", "/services": "Услуги QA"}
 QA_HOST = "private-drive-dispatcher-staging.onrender.com"
 CREATE = """CREATE TABLE IF NOT EXISTS pd_qa_traffic_totals (
@@ -38,17 +50,7 @@ def infer_source(tag, referrer):
         host = (urlsplit(referrer).hostname or "").lower()
     except ValueError:
         host = ""
-    if host in {"instagram.com", "www.instagram.com", "l.instagram.com"}:
-        return "instagram"
-    if host in {"facebook.com", "www.facebook.com", "l.facebook.com", "m.facebook.com", "lm.facebook.com"}:
-        return "facebook"
-    if host in {"tiktok.com", "www.tiktok.com", "vm.tiktok.com"}:
-        return "tiktok"
-    if host in {"google.com", "www.google.com", "google.lt", "www.google.lt"}:
-        return "google"
-    if host in {"t.me", "telegram.org"}:
-        return "telegram"
-    return "other"
+    return HOSTS.get(host, "other")
 
 
 def summary(connection):

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление приложением · PRIVATE DRIVE</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#121110;color:#f5eee1}body{max-width:49rem;margin:auto;padding:1rem}
+a,h1,h2,legend{color:#f3d492}fieldset,section{border:1px solid #554838;border-radius:.8rem;margin:.75rem 0;padding:.75rem 1rem}
+label{display:block;padding:.35rem 0}input{accent-color:#e0bb71}button{padding:.5rem .85rem;border-radius:.45rem;background:#efcb84;color:#241907;border:0;font:inherit;cursor:pointer}li form{display:inline}
+small{color:#ded0b8}.notice{padding:.75rem;border-left:3px solid #e0bb71;background:#262017}
+summary{cursor:pointer;padding:.5rem 0}
+</style>
+<a href="/dispatch">← Диспетчерская</a>
+<h1>Управление приложением</h1>
+<p class="notice"><strong>Только тестовая очередь.</strong> Изменения касаются новых тестовых заказов. Ранее созданные заказы не меняются. Оплаты не списываются. После перезапуска тестового сервера её настройки и журнал сбрасываются вместе с очередью.</p>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p role="status">Настройки сохранены. Версия {{ revision }}.</p>{% endif %}
+{% macro input(name, label, active) -%}
+<label><input name="{{name}}" value="1" type="checkbox" {% if active %}checked{% endif %}> {{label}}</label>
+{%- endmacro %}
+{% if proposed is not none %}
+<section aria-label="Предпросмотр">
+<h2>{% if restore is not none %}Откат к версии {{ restore }}{% else %}Предпросмотр изменений{% endif %}</h2>
+{% if diff %}<ul>{% for label, active in diff %}<li>{{label}}: {{ 'включено' if active else 'выключено' }}</li>{% endfor %}</ul>
+<p>Доступные тестовые оплаты: {% for code,label in options.payments.items() if proposed.payments[code] %}{{ label }}{% if not loop.last %}, {% endif %}{% else %}нет{% endfor %}.</p>
+{% if not proposed.accepting or not proposed.payments.values()|select|list %}<p>Новые тестовые заказы будут приостановлены.</p>{% elif not proposed.payments.card %}<p>Сайт и Telegram не будут принимать новые тестовые заказы: там доступна только карта.</p>{% endif %}
+<form method="post">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<input type="hidden" name="revision" value="{{revision}}">
+<input type="hidden" name="review" value="{{review}}">
+{% if restore is not none %}<input type="hidden" name="restore_revision" value="{{restore}}">
+<button name="action" value="restore">Подтвердить откат</button>
+{% else %}
+{% if proposed.accepting %}<input type="hidden" name="accepting" value="1">{% endif %}
+{% for group,labels in options.items() %}{% for key,label in labels.items() if proposed[group][key] %}<input type="hidden" name="{{group}}.{{key}}" value="1">{% endfor %}{% endfor %}
+<button name="action" value="save">Применить к новым заказам</button>
+{% endif %}
+</form>
+{% else %}<p>Настройки не меняются.</p>{% endif %}
+<p><a href="/dispatch/app-controls">Отменить предпросмотр</a></p>
+</section>
+{% else %}
+<form method="post">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<input type="hidden" name="revision" value="{{revision}}">
+<fieldset><legend>Приём новых заказов</legend>{{ input('accepting','Принимать новые тестовые заказы',current.accepting) }}</fieldset>
+{% for group, heading in [('channels','Каналы'),('services','Виды заказов'),('payments','Способы тестовой оплаты')] %}
+<fieldset><legend>{{heading}}</legend>
+{% for key,label in options[group].items() %}{{ input(group ~ '.' ~ key,label,current[group][key]) }}{% endfor %}
+{% if group == 'services' %}<small>Правила применяются к заказам с указанным видом. Старые тестовые клиенты без вида оформляют обычную поездку.</small>{% endif %}
+{% if group == 'payments' %}<small>Сайт и Telegram используют только тестовую карту. Наличные, отдельный банковский перевод и Paysera QR не активированы в этой очереди.</small>{% endif %}
+</fieldset>{% endfor %}
+<button name="action" value="preview">Проверить изменения</button>
+</form>
+{% endif %}
+<section><h2>Журнал изменений</h2>
+{% for row in history %}<details{% if loop.first %} open{% endif %}><summary>Версия {{row.revision}} · {{row.actor}}{% if row.restored_from is not none %} · откат к {{row.restored_from}}{% endif %}</summary>
+<small>{{row.at[:19]|replace('T',' ')}} UTC</small>
+{% for label, active in row.changes %}<div>{{label}}: {{'включено' if active else 'выключено'}}</div>{% endfor %}
+{% if row.revision != revision %}
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="revision" value="{{revision}}"><input type="hidden" name="restore_revision" value="{{row.revision}}">
+<button name="action" value="preview_restore">Предпросмотр отката</button></form>{% endif %}
+</details>{% endfor %}
+</section>
+</html>

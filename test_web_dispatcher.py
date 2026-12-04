@@ -100,7 +100,7 @@ class DispatcherBrowserTests(unittest.TestCase):
             "csrf": csrf, "password": "test-only-password",
         }).status_code, 302)
         setup = dispatcher.get("/dispatch/test-sync")
-        pilot_token, second_pilot_token, passenger_token = re.findall(rb'value="([a-f0-9]{64})"', setup.data)
+        pilot_token, second_pilot_token, passenger_token, ios_token = re.findall(rb'value="([a-f0-9]{64})"', setup.data)
         self.assertEqual(len({pilot_token, second_pilot_token, passenger_token}), 3)
         pilot = {"Authorization": "Bearer " + pilot_token.decode()}
         passenger = {"Authorization": "Bearer " + passenger_token.decode()}

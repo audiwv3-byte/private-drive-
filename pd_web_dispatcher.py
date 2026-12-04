@@ -328,7 +328,8 @@ def register(app, core):
     telegram_test_ready = False
     if test_sync_enabled:
         from pd_dispatch_test_sync import register as register_test_sync, telegram_test_enabled
-        register_test_sync(app, authorized, valid_csrf, csrf=csrf)
+        register_test_sync(app, authorized, valid_csrf, csrf=csrf,
+                           dispatcher_actor=f"Диспетчер №{admin_id}")
         telegram_test_ready = telegram_test_enabled()
 
     # Unified registry has no write routes and stays disabled until reviewed migration.
@@ -373,6 +374,7 @@ def register(app, core):
         response = app.make_response(render_template_string(
             page, mapbox_token=token, test_sync_enabled=use_test_queue,
             persistent_queue_enabled=persistent_queue_enabled and not use_test_queue,
+            app_controls_enabled="pd_dispatch_app_controls" in app.view_functions,
             pilot_availability_enabled=dispatcher_list_enabled(),
             gps_sync_enabled=test_sync_enabled,
             test_queue_link=url_for("pd_dispatch_map", queue="test")

@@ -89,6 +89,7 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 {% if test_queue_link %}<a href="{{ test_queue_link }}">Тестовые заказы</a>{% endif %}
 <a href="/dispatch/accounts">Пассажиры и пилоты</a>
 {% if analytics_enabled %}<a href="/dispatch/analytics">Воронка сайта</a><a href="/dispatch/marketing">Маркетинг</a>{% endif %}
+{% if app_controls_enabled %}<a href="/dispatch/app-controls">Управление приложением</a>{% endif %}
 <a href="/pilot-registration">Регистрация пилота</a>
 <a href="/dispatch/pilot-applications">Анкеты пилотов (QA)</a>
 {% if test_sync_enabled %}<a class="btn" href="/dispatch/test-sync">Тестовая связь</a>{% endif %}

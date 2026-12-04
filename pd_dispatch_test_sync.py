@@ -14,14 +14,16 @@ from tempfile import TemporaryDirectory
 
 from flask import jsonify, redirect, render_template, render_template_string, request, url_for
 
+from pd_dispatch_app_controls import Controls, register_panel
 from pd_dispatch_qa_store import PILOT, PILOTS, StagingTripStore
 from pd_dispatch_voice import StagingVoiceCalls
 from pd_telegram_test import VALID_ID, verify_init_data
 from test_sync_server.pd_demo_server import DB_LOCK, MAX_BODY, TripError
 
 
-ROLES = {"passenger": ("passenger", "passenger_test"), "pilot": ("pilot", PILOT),
-         "pilot_2": ("pilot", PILOTS[1])}
+ROLES = {"passenger": ("passenger", "passenger_test", "android"),
+         "passenger_ios": ("passenger", "passenger_test", "ios"),
+         "pilot": ("pilot", PILOT, "android"), "pilot_2": ("pilot", PILOTS[1], "android")}
 TRIP_ID = re.compile(r"[a-f0-9]{32}")
 TELEGRAM_TEST_ORDER = {
     "source": "telegram_miniapp", "source_order_id": "9900000000000000001",
@@ -37,10 +39,13 @@ def telegram_test_enabled():
             and bool(VALID_ID.fullmatch(os.environ.get("PD_DISPATCH_ADMIN_ID", ""))))
 
 
-def register(app, authorized, valid_csrf, *, csrf=None):
+def register(app, authorized, valid_csrf, *, csrf=None, dispatcher_actor=None):
     directory = TemporaryDirectory(prefix="pd-test-trips-")
     store = StagingTripStore(Path(directory.name) / "trips.sqlite")
     app.extensions["pd_dispatch_test_sync"] = (directory, store)
+    policy = Controls(store)
+    if csrf is not None and dispatcher_actor is not None:
+        register_panel(app, policy, authorized, valid_csrf, csrf, dispatcher_actor)
     voice = StagingVoiceCalls.from_environment(store)
     def token(role, day):
         purpose = f"pd-dispatch-staging-mobile-test:v1:{role}:{day}".encode("ascii")
@@ -79,7 +84,7 @@ def register(app, authorized, valid_csrf, *, csrf=None):
             raise TripError("invalid_after")
         return int(values[0])
 
-    def mobile_response(role, actor, path):
+    def mobile_response(role, actor, channel, path):
         if request.method == "GET" and path == "me":
             return reply({"role": role, "actor": actor, "demo": True, "voice_ready": voice is not None})
         if request.method == "GET" and path == "current":
@@ -87,11 +92,21 @@ def register(app, authorized, valid_csrf, *, csrf=None):
                 store.ping_pilot(actor)
                 return reply({"trip": store.current(role, actor), "offer": store.pilot_offer(actor)})
             return reply({"trip": store.current(role, actor)})
+        if request.method == "GET" and path == "booking-controls":
+            if role != "passenger":
+                raise TripError("forbidden", 403)
+            _, values = policy.current()
+            return reply({"accepting": values["accepting"] and values["channels"][channel]
+                                      and any(values["payments"].values()) and any(values["services"].values()),
+                          "services": values["services"], "payments": values["payments"], "qa_only": True})
         if request.method == "POST" and path == "trips":
             if role != "passenger":
                 raise TripError("forbidden", 403)
-            trip = store.create(actor, payload())
-            store.dispatch_waiting()
+            body = payload()
+            with DB_LOCK:
+                policy.verify_new(channel, body.get("service", "taxi"), body.get("payment", "Карта"))
+                trip = store.create(actor, body)
+                store.dispatch_waiting()
             return reply({"trip": store.get(trip["id"], role, actor)}, 201)
         if request.method == "POST" and path == "position":
             if role not in ("pilot", "passenger"):
@@ -177,11 +192,12 @@ def register(app, authorized, valid_csrf, *, csrf=None):
             return reply({"error": "invalid_body"}, 400)
         try:
             body = payload()
-            if set(body) != {"from", "to", "reference", "source"}:
+            if set(body).difference({"service"}) != {"from", "to", "reference", "source"}:
                 raise TripError("invalid_body", 400)
             source = body["source"]
             if source not in ("quick", "detailed"):
                 raise TripError("invalid_source", 400)
+            service = body.get("service", "taxi")
             reference = body["reference"]
             if not isinstance(reference, str) or not TRIP_ID.fullmatch(reference):
                 raise TripError("invalid_reference", 400)
@@ -197,12 +213,12 @@ def register(app, authorized, valid_csrf, *, csrf=None):
                                   "qa_only": True})
                 if len(recent) >= 3:
                     raise TripError("rate_limited", 429)
+                policy.verify_new("website", service, "Карта")
                 web_attempts[remote] = recent + [now]
-            actor = "website_qa_" + reference
-            trip = store.create(actor, {
-                "from": body["from"], "to": body["to"], "payment": "Карта"
-            })
-            with DB_LOCK:
+                actor = "website_qa_" + reference
+                trip = store.create(actor, {
+                    "from": body["from"], "to": body["to"], "payment": "Карта"
+                })
                 web_references[reference] = trip["id"]
             return reply({"trip": trip, "qa_only": True}, 201)
         except TripError as exc:
@@ -271,6 +287,7 @@ def register(app, authorized, valid_csrf, *, csrf=None):
             # Unique internal actor avoids demo passenger single-active-trip limits.
             actor = "source_qa_" + source + "_" + original
             try:
+                policy.verify_new("telegram", "preorder" if date or clock else "taxi", "Карта")
                 trip = store.create(actor, {
                     "from": origin.strip(), "to": destination.strip(), "payment": "Карта"
                 })
@@ -384,6 +401,8 @@ button{margin-top:.4rem;padding:.55rem .8rem;cursor:pointer}
 <button type="button" data-copy="pilot-2-token">Скопировать токен второго пилота</button>
 <label>Токен пассажира<input id="passenger-token" readonly spellcheck="false" value="{{ passenger }}"></label>
 <button type="button" data-copy="passenger-token">Скопировать токен пассажира</button>
+<label>Отдельный QA-токен пассажира iOS<input id="passenger-ios-token" readonly spellcheck="false" value="{{ passenger_ios }}"></label>
+<button type="button" data-copy="passenger-ios-token">Скопировать токен iOS</button>
 <p id="copy-status" role="status"></p>
 <p>Токен состоит из 64 символов. На экране «Тестовый вход» используй пароль QA-сборки.</p>
 <p>Используй тестовые адреса. Статус пилота отображается, пока открыт экран тестовой связи. Карта показывает местоположение тех, кто включил передачу GPS. Синяя метка обозначает пассажира. Оплата выключена.</p>
@@ -406,7 +425,7 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
 });
 </script></html>""",
             pilot=token("pilot", day), pilot_2=token("pilot_2", day),
-            passenger=token("passenger", day), nonce=nonce)
+            passenger=token("passenger", day), passenger_ios=token("passenger_ios", day), nonce=nonce)
         return page, {
             "Cache-Control": "private, no-store",
             "Referrer-Policy": "no-referrer",

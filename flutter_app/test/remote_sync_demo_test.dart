@@ -123,6 +123,28 @@ class FlakyChatGateway extends FakeGateway {
 }
 
 void main() {
+  testWidgets('confirmed offer needs a foreground card and is sent only once',
+      (tester) async {
+    final gateway = FakeOfferReceiptGateway();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpWidget(MaterialApp(home: RemoteSyncDemo(
+      gateway: gateway, enableMapTiles: false,
+      pollInterval: const Duration(seconds: 1))));
+    await tester.pump();
+    await tester.pump();
+    expect(gateway.shownCalls, 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('remote-qa-offer')), findsOneWidget);
+    expect(gateway.shownCalls, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(gateway.shownCalls, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('Safari map tiles have public HTTPS primary and fallback hosts', () {
     expect(remoteDemoTileTemplate(false),
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
@@ -397,4 +419,35 @@ void main() {
     expect(find.text('Подтверждённых GPS-точек нет'),findsOneWidget);
   });
 
+}
+
+
+class FakeOfferReceiptGateway extends RemoteTripGateway {
+  static const trip = '11111111111111111111111111111111';
+  static const offer = '22222222222222222222222222222222';
+  int shownCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> get(String path) async {
+    if (path == '/v1/me') {
+      return {'role': 'pilot', 'demo': true, 'qa_offer_receipts': true};
+    }
+    if (path == '/v1/current') {
+      return {'trip': null, 'offer': {'id': offer, 'trip_id': trip,
+        'origin': 'QA A', 'destination': 'QA B', 'seconds_left': 20}};
+    }
+    if (path == '/v1/pilot/offer-stats') {
+      return {'qa_only': true, 'stats': {'counts': {'accepted': 0, 'declined': 0, 'missed': 0}}};
+    }
+    throw StateError('Unexpected fake route: $path');
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
+    if (path != '/v1/trips/$trip/offer-shown' || body['offer_id'] != offer) {
+      throw StateError('Unexpected fake route: $path');
+    }
+    shownCalls++;
+    return {'ok': true, 'qa_only': true};
+  }
 }

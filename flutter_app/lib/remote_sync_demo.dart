@@ -70,6 +70,61 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
   List<Map<String, dynamic>> chatMessages = [];
   LatLng? location;
   Map<String, dynamic>? trip;
+  Map<String, dynamic>? _qaOffer;
+  Map<String, dynamic>? _qaOfferCounts;
+  bool _qaOfferReceiptReady = false;
+  final _qaOfferCard = GlobalKey();
+  String? _acknowledgedOffer;
+  String? _ackInFlight;
+
+  String? _offerKey(Object? value) =>
+      value is String && RegExp(r'^[a-f0-9]{32}$').hasMatch(value) ? value : null;
+
+  Map<String, dynamic>? _validatedOffer(Object? value) {
+    if (value is! Map<String, dynamic> ||
+        _offerKey(value['id']) == null || _offerKey(value['trip_id']) == null ||
+        value['origin'] is! String || value['destination'] is! String ||
+        value['seconds_left'] is! int || (value['seconds_left'] as int) <= 0) {
+      return null;
+    }
+    return value;
+  }
+
+  // Posting/playing a notification is not implied by receiving a poll.
+  // This QA client confirms only an offer card rendered while visible and
+  // foregrounded. A later real Android system-notification integration must
+  // separately confirm that its allowed notification was actually posted.
+  void _confirmVisibleQaOffer() {
+    final offerId = _offerKey(_qaOffer?['id']);
+    final tripId = _offerKey(_qaOffer?['trip_id']);
+    if (!_qaOfferReceiptReady || offerId == null || tripId == null ||
+        _acknowledgedOffer == offerId || _ackInFlight == offerId) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final card = _qaOfferCard.currentContext;
+      final client = api;
+      if (!mounted || offerId != _qaOffer?['id'] ||
+          _acknowledgedOffer == offerId || _ackInFlight != null || client == null ||
+          card == null || ModalRoute.of(card)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      final render = card.findRenderObject();
+      if (render is! RenderBox || !render.attached || !render.hasSize) return;
+      final screen = Offset.zero & MediaQuery.sizeOf(card);
+      final bounds = render.localToGlobal(Offset.zero) & render.size;
+      if (!screen.contains(bounds.center) || !screen.overlaps(bounds)) return;
+      _ackInFlight = offerId;
+      try {
+        final response = await client.post('/v1/trips/$tripId/offer-shown', {'offer_id': offerId});
+        if (response['ok'] == true && response['qa_only'] == true) {
+          _acknowledgedOffer = offerId;
+        }
+      } on Exception {
+        // Retry on a later valid visible frame; server dedupes by offer ID.
+      } finally {
+        if (_ackInFlight == offerId) _ackInFlight = null;
+      }
+    });
+  }
+
   List<Map<String, dynamic>> events = [];
 
   String get status => trip?['status'] as String? ?? 'none';
@@ -118,6 +173,7 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
       api = candidate;
       owned = isOwned;
       role = value;
+      _qaOfferReceiptReady = value == 'pilot' && profile['qa_offer_receipts'] == true;
       timer?.cancel();
       timer = Timer.periodic(widget.pollInterval, (_) => refresh());
     } on Exception catch (e) {
@@ -239,7 +295,26 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
       } else {
         _dispatchPilot = null;
       }
-      if (mounted) setState(() { trip = current; pilotFix = nextFix; error = ''; });
+      if (mounted) {
+        setState(() {
+          trip = current;
+          pilotFix = nextFix;
+          error = '';
+          _qaOffer = _qaOfferReceiptReady ? _validatedOffer(response['offer']) : null;
+        });
+      }
+      if (_qaOfferReceiptReady) {
+        try {
+          final metrics = await client.get('/v1/pilot/offer-stats');
+          final stats = metrics['stats'];
+          if (mounted && metrics['qa_only'] == true && stats is Map<String, dynamic> &&
+              stats['counts'] is Map<String, dynamic>) {
+            setState(() => _qaOfferCounts = stats['counts'] as Map<String, dynamic>);
+          }
+        } on Exception {
+          // Counting is optional in QA and never blocks a trip.
+        }
+      }
     } on Exception catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
@@ -325,11 +400,18 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
   Future<void> toggleGps() async {
     if (gpsOn) {
       final id = trip?['id'];
-      if (role == 'pilot' && api != null && id is String) {
+      if (!_qaOfferReceiptReady && role == 'pilot' && api != null && id is String) {
         try {
           await api!.post('/v1/trips/$id/gps', {'enabled': false});
         } on Exception {
           // Local GPS is still disabled; stale server fix expires within 30s.
+        }
+      }
+      if (_qaOfferReceiptReady && api != null) {
+        try {
+          await api!.post('/v1/position', {'latitude': null, 'longitude': null});
+        } on Exception {
+          // The staging server expires the last point automatically.
         }
       }
       await gps?.cancel();
@@ -368,7 +450,12 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
         }
         final point = LatLng(position.latitude, position.longitude);
         final id = trip?['id'];
-        if (role == 'pilot' && id is String && api != null &&
+        if (_qaOfferReceiptReady && api != null) {
+          unawaited(api!.post('/v1/position', {
+            'latitude': position.latitude, 'longitude': position.longitude,
+          }).catchError((Object _) => <String, dynamic>{}));
+        }
+        if (!_qaOfferReceiptReady && role == 'pilot' && id is String && api != null &&
             ['assigned', 'approaching', 'underway'].contains(status)) {
           unawaited(api!.post('/v1/trips/$id/gps', {
             'enabled': true, 'latitude': position.latitude,
@@ -551,6 +638,23 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
     );
   }
 
+  void _openQaOfferReport() {
+    final counts = _qaOfferCounts;
+    if (counts == null) return;
+    showModalBottomSheet<void>(context: context, builder: (context) => SafeArea(
+      child: Padding(padding: const EdgeInsets.all(20), child: Column(
+        mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Отчёты водителя · QA'),
+          Text('Принял: ${counts['accepted']} · Отказался: '
+               '${counts['declined']} · Пропустил: ${counts['missed']}',
+               key: const Key('remote-qa-offer-counts')),
+          Text('Показ не подтверждён: ${counts['unconfirmed'] ?? 0}'),
+        ],
+      )),
+    ));
+  }
+
   Widget pilot() {
     final moving = ['assigned', 'approaching', 'underway'].contains(status);
     final pauseAllowed = ['approaching', 'underway'].contains(status);
@@ -560,6 +664,7 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
       'underway' => 'Завершить',
       _ => 'Нет назначенной поездки',
     };
+    _confirmVisibleQaOffer();
     return Scaffold(body: Stack(fit: StackFit.expand, children: [
       if (widget.enableMapTiles)
         KeyedSubtree(key: const Key('remote-pilot-map'), child: _sharedMap())
@@ -574,6 +679,10 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
               onPressed: toggleGps,
               icon: Icon(gpsOn ? Icons.location_off : Icons.my_location)),
             Text(gpsLabel, style: const TextStyle(fontSize: 11)),
+            if (_qaOfferReceiptReady)
+              TextButton(key: const Key('remote-qa-offer-report'),
+                onPressed: _qaOfferCounts == null ? null : _openQaOfferReport,
+                child: const Text('Отчёты · QA')),
           ])),
         Align(alignment: Alignment.bottomCenter,
           child: Padding(padding: const EdgeInsets.all(14),
@@ -581,6 +690,25 @@ class _RemoteSyncDemoState extends State<RemoteSyncDemo> {
               child: Padding(padding: const EdgeInsets.all(12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(statusText, key: const Key('remote-trip-status')),
+                  if (_qaOffer != null)
+                    Column(key: _qaOfferCard, mainAxisSize: MainAxisSize.min, children: [
+                      const Text('Новый заказ · QA', key: Key('remote-qa-offer')),
+                      Text('${_qaOffer!['origin']} → ${_qaOffer!['destination']}',
+                          maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Row(children: [
+                        Expanded(child: OutlinedButton(
+                          onPressed: busy ? null : () => send(
+                            '/v1/trips/${_qaOffer!['trip_id']}/offer',
+                            {'offer_id': _qaOffer!['id'], 'decision': 'decline'}),
+                          child: const Text('Отказаться'))),
+                        const SizedBox(width: 8),
+                        Expanded(child: FilledButton(
+                          onPressed: busy ? null : () => send(
+                            '/v1/trips/${_qaOffer!['trip_id']}/offer',
+                            {'offer_id': _qaOffer!['id'], 'decision': 'accept'}),
+                          child: const Text('Принять'))),
+                      ]),
+                    ]),
                   if (error.isNotEmpty)
                     Text(error, key: const Key('remote-error')),
                   if (moving)

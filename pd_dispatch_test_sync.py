@@ -86,7 +86,8 @@ def register(app, authorized, valid_csrf, *, csrf=None, dispatcher_actor=None):
 
     def mobile_response(role, actor, channel, path):
         if request.method == "GET" and path == "me":
-            return reply({"role": role, "actor": actor, "demo": True, "voice_ready": voice is not None})
+            return reply({"role": role, "actor": actor, "demo": True, "voice_ready": voice is not None,
+                          "qa_offer_receipts": role == "pilot"})
         if request.method == "GET" and path == "current":
             if role == "pilot":
                 store.ping_pilot(actor)

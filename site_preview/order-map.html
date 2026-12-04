@@ -325,6 +325,16 @@ syncTemperature();
 const preorder=params.get('mode')==='preorder';
 let airportDirection=['to','from'].includes(params.get('airport'))?params.get('airport'):null;
 const airportLabel='Аэропорт Вильнюса (VNO)';
+const airportBaseFare=30, meetSignFee=15;
+let airportSign=null,airportFare=null;
+const airportMeeting=()=>airportDirection==='from'&&Boolean(airportSign?.checked);
+function syncAirportFare(){
+ if(!airportSign||!airportFare)return;
+ airportSign.parentElement.hidden=airportDirection!=='from';
+ airportSign.disabled=airportDirection!=='from';
+ if(airportSign.disabled) airportSign.checked=false;
+ airportFare.textContent=airportMeeting()?'Трансфер: 30 € + встреча с табличкой: 15 €. Итого: 45 €.':'Стоимость трансфера: 30 €.';
+}
 function updateAirportDirection(){
  const fromAirport=airportDirection==='from';
  $('from').readOnly=fromAirport;
@@ -333,6 +343,7 @@ function updateAirportDirection(){
  $('pickTo').disabled=!fromAirport;
  $('swapAddresses').textContent=fromAirport?'⇅ Поехать в аэропорт':'⇅ Поехать из аэропорта';
  $('swapAddresses').setAttribute('aria-label',$('swapAddresses').textContent.slice(2).trim());
+ syncAirportFare();
 }
 const routeDestinations={
  'kaunas':'Каунас, Литва',
@@ -364,7 +375,7 @@ const selectedService=Object.prototype.hasOwnProperty.call(serviceNames,params.g
 const musicEntry=params.get('service')==='music';
 if(musicEntry){
  sideOpen(true);
-} else if(selectedService){
+} else if(selectedService && !(airportDirection&&params.get('service')==='meet-sign')){
  const info=document.createElement('p');info.className='note';
  info.textContent='Выбрана услуга: '+selectedService+'. Доступность и окончательная стоимость подтверждаются отдельно.';
  if(params.get('service')==='sober-driver') info.textContent='Трезвый водитель: обычная цена поездки по этому маршруту × 3. Точную сумму подтвердим до поездки.';
@@ -378,10 +389,18 @@ if(airportDirection){
  updateAirportDirection();
  document.querySelector('h1').textContent='Трансфер · 30 €';
  document.querySelector('.booking-intro').textContent='Трансфер аэропорт ↔ Вильнюс · 30 €. Уточни адрес подачи и выбери дату и время.';
- const fare=document.createElement('p');
- fare.className='note route-context';
- fare.textContent='Стоимость трансфера: 30 €. Дополнительные услуги оплачиваются отдельно.';
- $('sheetBody').querySelector('.booking-intro').after(fare);
+ airportFare=document.createElement('p');
+ airportFare.className='note route-context';
+ airportFare.setAttribute('aria-live','polite');
+ const signLabel=document.createElement('label');
+ airportSign=document.createElement('input');
+ airportSign.id='airportMeetSign';airportSign.type='checkbox';airportSign.style.width='auto';
+ signLabel.append(airportSign,document.createTextNode(' Встреча с табличкой в зале прилёта · +15 €'));
+ airportSign.checked=params.get('service')==='meet-sign'&&airportDirection==='from';
+ airportSign.addEventListener('change',syncAirportFare);
+ $('sheetBody').querySelector('.booking-intro').after(airportFare,signLabel);
+ syncAirportFare();
+ if(airportMeeting())sheetOpen(true);
 }
 if(preorder){
  if(!airportDirection)document.querySelector('h1').textContent='Предварительный заказ';
@@ -735,11 +754,11 @@ $('orderForm').addEventListener('submit',async e=>{
  const climateChoice=chosenTemperature===null?'':chosenTemperature+' °C';
 
  const draft=[
-  airportDirection?'PRIVATE DRIVE — трансфер аэропорт · 30 €':preorder?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
+  airportDirection?'PRIVATE DRIVE — трансфер аэропорт · '+(airportBaseFare+(airportMeeting()?meetSignFee:0))+' €':preorder?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
   'Откуда: '+from,
   'Куда: '+to,
   date?'Дата/время: '+date.replace('T',' '):'',
-  selectedService&&!musicEntry?'Дополнительная услуга: '+selectedService:'',
+  airportMeeting()?'Дополнительная услуга: Встреча с табличкой · +15 €':selectedService&&!musicEntry&&!(airportDirection&&params.get('service')==='meet-sign')?'Дополнительная услуга: '+selectedService:'',
   params.get('service')==='sober-driver'?'Тариф: обычная цена поездки по этому маршруту × 3; сумму нужно подтвердить.':'',
   radio?'Радиостанция: '+radio:'',
   music?'Любимый трек: '+music:'',

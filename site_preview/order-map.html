@@ -751,6 +751,10 @@ $('orderForm').addEventListener('submit',async e=>{
  window.pdSiteEvent?.('telegram');
  window.location.assign(link);
 });
+// Links for driver services start at the pickup address; preserve other entry points.
+if(!airportDirection && ['personal-driver','sober-driver'].includes(params.get('service'))){
+ $('from').focus({preventScroll:true});
+}
 })();
 </script>
 <script src="/assets/site-analytics.js"></script>

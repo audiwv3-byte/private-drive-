@@ -77,5 +77,39 @@ class StageDashboardTest(unittest.TestCase):
         register_analytics(app, lambda: False, lambda: self.fail('unexpected DB read'))
         self.assertEqual(app.test_client().get('/dispatch/marketing').status_code, 302)
 
+class StageTestQueueActivityTest(unittest.TestCase):
+    def test_isolated_order_assign_finish_and_graph(self):
+        from pd_dispatch_qa_store import PILOT
+        with patch.dict(os.environ, {**ENV, "PD_DISPATCH_TEST_SYNC": "1"}, clear=True):
+            app = create_app()
+            directory, store = app.extensions["pd_dispatch_test_sync"]
+            self.addCleanup(directory.cleanup)
+            self.addCleanup(store.close)
+            client = app.test_client()
+            self.assertEqual(client.get("/dispatch/test-sync/activity").status_code, 401)
+            csrf = re.search(rb'name="csrf" value="([^"]+)"', client.get("/dispatch/login").data)[1].decode()
+            self.assertEqual(client.post("/dispatch/login", data={"csrf": csrf, "password": PASSWORD}).status_code, 302)
+            page = client.get("/dispatch/map?queue=test").get_data(as_text=True)
+            csrf = re.search(r'csrf:\s*"([^"]+)"', page)[1]
+            self.assertIn("Динамика тестовых заказов и поездок", page)
+            self.assertIn("/dispatch/test-sync/activity", page)
+            self.assertEqual(client.get("/dispatch/test-sync/activity?period=bad").status_code, 400)
+            trip = store.create("synthetic_passenger", {"from": "Synthetic Vilnius", "to": "Synthetic Kaunas"})
+            store.ping_pilot(PILOT)
+            assigned = client.post("/dispatch/test-sync/assign", data={
+               "trip_id": trip["id"], "version": trip["version"], "pilot": PILOT, "csrf": csrf,
+            })
+            self.assertEqual(assigned.status_code, 200, assigned.get_data(as_text=True))
+            self.assertEqual(assigned.json["trip"]["id"], trip["id"])
+            self.assertEqual(store.current("pilot", PILOT)["id"], trip["id"])
+            for version in (2, 3, 4):
+                store.advance(trip["id"], PILOT, version, "advance")
+            self.assertEqual(store.current("passenger", "synthetic_passenger")["status"], "finished")
+            for period, length in (("week", 7), ("month", 30)):
+                points = client.get("/dispatch/test-sync/activity?period=" + period).json["points"]
+                self.assertEqual(len(points), length)
+                self.assertEqual(sum(p["orders"] for p in points), 1)
+                self.assertEqual(sum(p["trips"] for p in points), 1)
+
 if __name__ == '__main__':
     unittest.main()

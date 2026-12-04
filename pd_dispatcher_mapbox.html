@@ -114,7 +114,7 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 </button>
 <p id="autopilotStatus" class="status" role="status"></p>
 {% endif %}
-{% if persistent_queue_enabled %}
+{% if persistent_queue_enabled or test_sync_enabled %}
 <div class="stats" role="group" aria-label="Показатели заказов">
   <button class="stat stat-link" type="button" data-stat-filter="new" aria-pressed="false"><b id="countNew">—</b><span>Созданы</span></button>
   <button class="stat stat-link" type="button" data-stat-filter="active" aria-pressed="false"><b id="countActive">—</b><span>Активные</span></button>
@@ -122,7 +122,7 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
   <button class="stat stat-link" type="button" data-stat-filter="done" aria-pressed="false"><b id="countDone">—</b><span>История</span></button>
 </div>
 <details id="pdActivity" class="activity">
-  <summary>Динамика заказов</summary>
+  <summary>{% if test_sync_enabled %}Динамика тестовых заказов и поездок{% else %}Динамика заказов{% endif %}</summary>
   <div class="activity-controls">
     <label for="pdActivityPeriod">Период</label>
     <select id="pdActivityPeriod"><option value="today">Сегодня</option><option value="week">7 дней</option><option value="month">30 дней</option></select>
@@ -302,9 +302,7 @@ async function refreshAvailablePilots(){
 }
 refreshAvailablePilots();
 {% endif %}
-{% if persistent_queue_enabled %}
-const liveStatusLabels={requested:'Новый',assigned:'Пилот назначен',approaching:'К пассажиру',underway:'В поездке',finished:'Завершён',cancelled:'Отменён'};
-let lastOrders=null;
+{% if persistent_queue_enabled or test_sync_enabled %}
 const activity = $('pdActivity');
 const chart = $('pdActivityChart');
 const activityRange = $('pdActivityRange');
@@ -377,7 +375,8 @@ async function loadActivity() {
   activityValue.textContent = 'Загрузка графика…';
   try {
     const query = new URLSearchParams({period:$('pdActivityPeriod').value});
-    const response = await fetch('/dispatch/orders/activity?' + query, {
+    const activityPath = {% if test_sync_enabled %}'/dispatch/test-sync/activity'{% else %}'/dispatch/orders/activity'{% endif %};
+    const response = await fetch(activityPath + '?' + query, {
       cache:'no-store', credentials:'same-origin',
       signal:AbortSignal.any([controller.signal,AbortSignal.timeout(7000)]),
     });
@@ -424,6 +423,20 @@ function makeOrderSteps(status) {
   return stages;
 }
 
+const statButtons = document.querySelectorAll('[data-stat-filter]');
+for (const button of statButtons) {
+  button.addEventListener('click', () => {
+    const target = button.getAttribute('aria-pressed') === 'true' ? 'all' : button.dataset.statFilter;
+    document.querySelector('[data-filter="' + target + '"]').click();
+  });
+}
+document.addEventListener('pd-test-filter', () => {
+  statButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.statFilter === orderFilter)));
+});
+{% endif %}
+{% if persistent_queue_enabled %}
+const liveStatusLabels={requested:'Новый',assigned:'Пилот назначен',approaching:'К пассажиру',underway:'В поездке',finished:'Завершён',cancelled:'Отменён'};
+let lastOrders=null;
 function renderPersistentOrders(){
  if(!lastOrders)return;
  const items=lastOrders;
@@ -463,16 +476,6 @@ async function pollPersistentOrders(){
  }finally{setTimeout(pollPersistentOrders,5000)}
 }
 document.addEventListener('pd-test-filter',renderPersistentOrders);
-const statButtons = document.querySelectorAll('[data-stat-filter]');
-for (const button of statButtons) {
-  button.addEventListener('click', () => {
-    const target = button.getAttribute('aria-pressed') === 'true' ? 'all' : button.dataset.statFilter;
-    document.querySelector('[data-filter="' + target + '"]').click();
-  });
-}
-document.addEventListener('pd-test-filter', () => {
-  statButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.statFilter === orderFilter)));
-});
 pollPersistentOrders();
 {% endif %}
 {% if test_sync_enabled %}
@@ -617,6 +620,8 @@ function renderTrips(){
         const status=document.createElement('p');
         status.textContent=trip.paused?'Остановка':trip.awaiting_response?'Ожидаем ответа водителя':statusLabels[trip.status];
         card.append(route,status);
+        const stages=makeOrderSteps(trip.status);
+        if(stages)card.append(stages);
         if(trip.pilot){
             const assignment=document.createElement('p');
             assignment.textContent=pilotName(trip.pilot)+(trip.auto_assigned?' · Автопилот':'');

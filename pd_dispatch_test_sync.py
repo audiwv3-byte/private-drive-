@@ -417,6 +417,15 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
             ),
         }
 
+    @app.get("/dispatch/test-sync/activity")
+    def pd_test_sync_activity():
+        if not authorized():
+            return reply({"error": "unauthorized"}, 401)
+        period = request.args.get("period", "today")
+        if period not in ("today", "week", "month"):
+            return reply({"error": "invalid_period"}, 400)
+        return reply(store.activity(period))
+
     @app.get("/dispatch/test-sync/state")
     def pd_test_sync_state():
         if not authorized():

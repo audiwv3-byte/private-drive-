@@ -1,6 +1,8 @@
 """In-memory pilot presence and server-side assignment for the isolated QA queue."""
 
 from dataclasses import dataclass
+from datetime import datetime, time as wall_time, timedelta, timezone
+from zoneinfo import ZoneInfo
 import json
 import math
 import time
@@ -200,6 +202,40 @@ class StagingTripStore(DemoStore):
             if event["actor"] == _AUTOPILOT_ACTOR:
                 event["actor"] = _DISPATCHER_ACTOR
         return events
+
+    def activity(self, period, *, now=None):
+        """Only aggregate events from the isolated, temporary QA queue."""
+        zone = ZoneInfo("Europe/Vilnius")
+        now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        today = now.astimezone(zone).date()
+        days = {"today": 1, "week": 7, "month": 30}[period]
+        first_day = today - timedelta(days=days - 1)
+        start = datetime.combine(first_day, wall_time.min, zone).astimezone(timezone.utc)
+        hourly = period == "today"
+        if hourly:
+            keys = [start + timedelta(hours=i)
+                    for i in range(int((now - start).total_seconds() // 3600) + 1)]
+        else:
+            keys = [first_day + timedelta(days=i) for i in range(days)]
+        counts = {key: [0, 0] for key in keys}
+        with DB_LOCK:
+            rows = self.db.execute("""
+                SELECT created, 0 FROM trips WHERE created >= ? AND created <= ?
+                UNION ALL
+                SELECT MIN(at), 1 FROM events
+                    WHERE status='finished' AND event='advance' AND at >= ? AND at <= ?
+                    GROUP BY trip_id
+            """, (start.isoformat(), now.isoformat(), start.isoformat(), now.isoformat())).fetchall()
+        for stamp, index in rows:
+            at = datetime.fromisoformat(stamp).astimezone(timezone.utc)
+            key = (start + timedelta(hours=int((at - start).total_seconds() // 3600))
+                   if hourly else at.astimezone(zone).date())
+            if key in counts:
+                counts[key][index] += 1
+        return {"points": [
+            {"label": (key.astimezone(zone).strftime("%H:%M %Z") if hourly else key.strftime("%d.%m")),
+             "orders": counts[key][0], "trips": counts[key][1]} for key in keys
+        ], "completions_available": True, "has_undated_completions": False}
 
     def snapshot(self):
         with DB_LOCK:

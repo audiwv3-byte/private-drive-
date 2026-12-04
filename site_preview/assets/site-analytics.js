@@ -84,7 +84,8 @@
       settings.focus();
     } catch (_) { panel.hidden = true; }
   });
-  panel.hidden = !!storage.choices.getItem(preference);
+  // Keep the order map clear; settings remain available on demand.
+  panel.hidden = page === '/order-map.html' || !!storage.choices.getItem(preference);
   document.body.append(settings, panel);
   window.pdSiteEvent = send;
   viewed();

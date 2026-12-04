@@ -1,5 +1,6 @@
 """Consent-based, first-party website funnel for the dispatcher workspace."""
 import re
+from datetime import datetime, timedelta, timezone
 from threading import Lock
 
 from flask import Response, abort, redirect, render_template_string, request, url_for
@@ -28,6 +29,92 @@ table{border-collapse:collapse;width:100%}th,td{padding:.55rem;text-align:left;b
 <thead><tr><th>Время (UTC)</th><th>Визит</th><th>Страница</th><th>Действие</th></tr></thead>
 <tbody>{% for row in steps %}<tr><td>{{ row[0].strftime('%d.%m %H:%M') }}</td><td>{{ row[1][:8] }}</td><td>{{ row[2] }}</td><td>{{ labels[row[3]] }}</td></tr>{% endfor %}</tbody>
 </table></div></main></html>"""
+
+
+MARKETING_REPORT = """<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Маркетинг — PRIVATE DRIVE</title>
+<link rel="stylesheet" href="/assets/pd-black-gold.css">
+<style>body{background:#14110d;color:#fff2d7;font:16px system-ui;padding:1rem}
+main{max-width:1000px;margin:auto}a{color:#edcc86}
+table{width:100%;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px solid #6e563b;text-align:left}
+.wide{overflow:auto}</style>
+<main><a href="/dispatch">← Диспетчерская</a><h1>Маркетинг за 30 дней</h1>
+<p>Только визиты сайта с согласием на аналитику. Один визит относится к первому зафиксированному источнику в отчётном окне.</p>
+{% if not available %}<p>Данные о переходах пока не поступали.</p>{% endif %}
+<div class="wide"><table><thead><tr><th>Источник</th><th>Визиты</th>
+<th>Открыли форму</th><th>Перешли в Telegram</th></tr></thead><tbody>
+{% for label, totals in channels %}<tr><th scope="row">{{ label }}</th>
+{% for total in totals %}<td>{{ total }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p>Подтверждённые регистрации и первые заказы: пока не подключены.</p>
+<h2>Подписчики</h2><p>Динамика доступна только при наличии снимков за обе даты.</p>
+<div class="wide"><table><thead><tr><th>Источник</th><th>Подписчики</th>
+<th>За 7 дней</th><th>За 30 дней</th><th>Дата снимка</th></tr></thead><tbody>
+{% for label, total, week, month, day in followers %}
+<tr><th scope="row">{{ label }}</th><td>{{ total if total is not none else 'Нет данных' }}</td>
+<td>{{ '%+d'|format(week) if week is not none else 'Нет данных' }}</td>
+<td>{{ '%+d'|format(month) if month is not none else 'Нет данных' }}</td>
+<td>{{ day if day else '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>Расходы и показы из рекламных кабинетов: пока не подключены.</p>
+</main></html>"""
+
+MARKETING_CHANNELS = (
+    ("Instagram", {"instagram", "ig", "instagram.com", "l.instagram.com"}),
+    ("Facebook", {"facebook", "fb", "facebook.com", "l.facebook.com", "m.facebook.com"}),
+    ("TikTok", {"tiktok", "tiktok.com", "tt"}),
+    ("Google", {"google", "google.com", "google.lt", "google_business"}),
+    ("Telegram", {"telegram", "t.me", "tg"}),
+    ("Прямой переход", {"direct"}),
+)
+MARKETING_REPORT_SQL = """
+    WITH per_event AS (
+        SELECT visit, source, event,
+            ROW_NUMBER() OVER (PARTITION BY visit ORDER BY created_at, page, event, source) AS position
+        FROM pd_site_funnel
+        WHERE created_at >= %s
+    ), per_visit AS (
+        SELECT visit, MAX(CASE WHEN position = 1 THEN source END) AS first_source,
+            MAX(CASE WHEN event = 'booking' THEN 1 ELSE 0 END) AS opened_booking,
+            MAX(CASE WHEN event = 'telegram' THEN 1 ELSE 0 END) AS opened_telegram
+        FROM per_event
+        GROUP BY visit
+    )
+    SELECT first_source, COUNT(*) AS visits, SUM(opened_booking) AS bookings, SUM(opened_telegram) AS telegram
+    FROM per_visit GROUP BY first_source
+"""
+
+
+def marketing_totals(rows):
+    labels = {alias: name for name, aliases in MARKETING_CHANNELS for alias in aliases}
+    counts = {name: [0, 0, 0] for name, _ in MARKETING_CHANNELS}
+    counts["Неизвестно"] = [0, 0, 0]
+    for source, visits, bookings, telegram in rows:
+        result = counts[labels.get(source, "Неизвестно")]
+        result[0] += visits
+        result[1] += bookings
+        result[2] += telegram
+    return list(counts.items())
+
+
+def follower_totals(rows):
+    by_channel = {}
+    for channel, day, followers in rows:
+        by_channel.setdefault(channel, {})[day] = followers
+    out = []
+    for channel, _ in MARKETING_CHANNELS[:-1]:
+        observations = by_channel.get(channel, {})
+        if not observations:
+            out.append((channel, None, None, None, None))
+            continue
+        day = max(observations)
+        latest = observations[day]
+        week = observations.get(day - timedelta(days=7))
+        month = observations.get(day - timedelta(days=30))
+        out.append((channel, latest, latest - week if week is not None else None,
+                    latest - month if month is not None else None, day.isoformat()))
+    return out
 
 
 def normalize(payload):
@@ -110,3 +197,35 @@ def register(app, authorized, connect):
                         content_type="text/html; charset=utf-8",
                         headers={"Cache-Control":"private, no-store", "X-Robots-Tag":"noindex",
                                  "Content-Security-Policy":"default-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
+
+
+    @app.get("/dispatch/marketing")
+    def pd_marketing():
+        if not authorized():
+            return redirect(url_for("pd_dispatch_login"))
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(days=30)
+        try:
+            with connect() as conn:
+                conn.execute("SET TRANSACTION READ ONLY")
+                available = conn.execute("SELECT to_regclass('pd_site_funnel')").fetchone()[0] is not None
+                rows = conn.execute(MARKETING_REPORT_SQL, (cutoff,)).fetchall() if available else []
+                snapshots = conn.execute("SELECT to_regclass('pd_marketing_follower_snapshots')").fetchone()[0]
+                follower_rows = conn.execute("""
+                    SELECT channel, observed_on, followers
+                    FROM pd_marketing_follower_snapshots
+                    WHERE observed_on BETWEEN %s AND %s
+                """, (now.date() - timedelta(days=60), now.date())).fetchall() if snapshots else []
+        except Exception as exc:
+            app.logger.warning("Marketing report unavailable (%s)", type(exc).__name__)
+            available, rows, follower_rows = False, [], []
+        return Response(
+            render_template_string(MARKETING_REPORT, available=available, channels=marketing_totals(rows),
+                                   followers=follower_totals(follower_rows)),
+            content_type="text/html; charset=utf-8",
+            headers={
+                "Cache-Control": "private, no-store",
+                "X-Robots-Tag": "noindex",
+                "Content-Security-Policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+            },
+        )

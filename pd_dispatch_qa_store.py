@@ -49,6 +49,55 @@ class StagingTripStore(DemoStore):
                 PRIMARY KEY(source, source_order_id)
             )""")
 
+            self.db.execute("""CREATE TABLE IF NOT EXISTS qa_offer_history(
+                offer_id TEXT PRIMARY KEY, trip_id TEXT NOT NULL REFERENCES trips(id),
+                pilot TEXT NOT NULL, offered_at TEXT NOT NULL, shown_at TEXT,
+                outcome TEXT NOT NULL DEFAULT 'pending', ended_at TEXT
+            )""")
+            self.db.execute("""CREATE INDEX IF NOT EXISTS qa_offer_history_pilot
+                ON qa_offer_history(pilot, offered_at DESC)""")
+            # Pending offers are process-local. Do not treat a restart as a miss.
+            self.db.execute("""UPDATE qa_offer_history SET outcome='withdrawn',ended_at=?
+                WHERE outcome='pending'""", (self._timestamp(),))
+
+    @staticmethod
+    def _timestamp():
+        return datetime.now(timezone.utc).isoformat()
+
+    def _finish_offer(self, offer, outcome):
+        with self.db:
+            self.db.execute("""UPDATE qa_offer_history SET outcome=CASE WHEN ?='timeout'
+                THEN CASE WHEN shown_at IS NULL THEN 'unconfirmed' ELSE 'missed' END
+                ELSE ? END, ended_at=? WHERE offer_id=? AND outcome='pending'""",
+                (outcome, outcome, self._timestamp(), offer.id))
+
+    def _withdraw_offer(self, trip_id):
+        offer = self.offers.pop(trip_id, None)
+        if offer is not None:
+            self._finish_offer(offer, 'withdrawn')
+
+    def confirm_offer_shown(self, trip_id, pilot, offer_id):
+        with DB_LOCK:
+            self._expire_or_withdraw(time.monotonic())
+            offer = self.offers.get(trip_id)
+            if not offer or offer.pilot != pilot or offer.id != offer_id:
+                raise TripError("offer_unavailable", 409)
+            with self.db:
+                self.db.execute("""UPDATE qa_offer_history SET shown_at=COALESCE(shown_at,?)
+                    WHERE offer_id=? AND pilot=? AND outcome='pending'""",
+                    (self._timestamp(), offer_id, pilot))
+
+    def pilot_offer_stats(self, pilot):
+        with DB_LOCK:
+            self._expire_or_withdraw(time.monotonic())
+            summary = dict.fromkeys(('accepted','declined','missed','unconfirmed','withdrawn'), 0)
+            rows = self.db.execute("""SELECT outcome, COUNT(*) FROM qa_offer_history
+                WHERE pilot=? AND outcome!='pending' GROUP BY outcome""", (pilot,))
+            summary.update(dict(rows))
+            events = self.db.execute("""SELECT trip_id, offered_at, shown_at, outcome, ended_at FROM qa_offer_history
+                WHERE pilot=? AND outcome!='pending' ORDER BY offered_at DESC,offer_id DESC LIMIT 10""", (pilot,))
+            return {'counts': summary, 'recent': [dict(e) for e in events]}
+
     @property
     def last_pilot_poll(self):
         return self.pilot_poll.get(PILOT, float("-inf"))
@@ -83,19 +132,30 @@ class StagingTripStore(DemoStore):
 
     def set_autopilot(self, enabled):
         with DB_LOCK:
+            if self.autopilot and not enabled:
+                self._expire_or_withdraw(time.monotonic())
             self.autopilot = enabled
             if not enabled:
-                self.offers.clear()
+                for trip_id in list(self.offers):
+                    self._withdraw_offer(trip_id)
                 self.offered_pilots.clear()
             self.dispatch_waiting()
+
+    def _expire_or_withdraw(self, now):
+        for trip_id, offer in list(self.offers.items()):
+            trip = self._get(trip_id)
+            if trip["status"] != "requested" or trip["version"] != offer.version:
+                self._withdraw_offer(trip_id)
+            elif offer.deadline <= now:
+                self._finish_offer(offer, "timeout")
+                del self.offers[trip_id]
 
     def dispatch_waiting(self):
         with DB_LOCK:
             if not self.autopilot:
                 return
             now = time.monotonic()
-            self.offers = {trip_id: offer for trip_id, offer in self.offers.items()
-                           if offer.deadline > now}
+            self._expire_or_withdraw(now)
             reserved = {offer.pilot for offer in self.offers.values()}
             eligible = [p["id"] for p in self._current_pilots()
                         if p["online"] and not p["busy"] and p["position"] is not None
@@ -119,7 +179,11 @@ class StagingTripStore(DemoStore):
                 pilot = next((candidate for candidate in eligible if candidate not in offered), None)
                 if pilot is None:
                     continue
-                self.offers[trip_id] = PilotOffer(uuid4().hex, pilot, order["version"], now + OFFER_SECONDS)
+                offer = PilotOffer(uuid4().hex, pilot, order["version"], now + OFFER_SECONDS)
+                with self.db:
+                    self.db.execute("""INSERT INTO qa_offer_history(offer_id,trip_id,pilot,offered_at)
+                        VALUES (?,?,?,?)""", (offer.id, trip_id, pilot, self._timestamp()))
+                self.offers[trip_id] = offer
                 offered.add(pilot)
                 eligible.remove(pilot)
                 if not eligible:
@@ -149,12 +213,13 @@ class StagingTripStore(DemoStore):
                 available = any(p["id"] == pilot and p["online"] and not p["busy"]
                                 and p["position"] is not None for p in self._current_pilots())
                 if not available:
-                    del self.offers[trip_id]
+                    self._withdraw_offer(trip_id)
                     self.dispatch_waiting()
                     raise TripError("pilot_unavailable", 409)
                 result = self.assign(trip_id, pilot, offer.version, _AUTOPILOT_ACTOR)
                 self.last_assignment[pilot] = time.monotonic()
                 self.offered_pilots.pop(trip_id, None)
+            self._finish_offer(offer, "accepted" if decision == "accept" else "declined")
             del self.offers[trip_id]
             self.dispatch_waiting()
             return result
@@ -168,7 +233,7 @@ class StagingTripStore(DemoStore):
                 raise TripError("pilot_has_offer", 409)
             trip = self.assign(trip_id, pilot, version, _DISPATCHER_ACTOR)
             self.last_assignment[pilot] = time.monotonic()
-            self.offers.pop(trip_id, None)
+            self._withdraw_offer(trip_id)
             self.offered_pilots.pop(trip_id, None)
             return trip
 
@@ -191,7 +256,7 @@ class StagingTripStore(DemoStore):
                     WHERE id=?""", (origin, destination, json.dumps(stops, ensure_ascii=False),
                                    version, trip_id))
                 self._event(trip_id, passenger, trip["status"], "route_updated", version)
-            self.offers.pop(trip_id, None)
+            self._withdraw_offer(trip_id)
             self.offered_pilots.pop(trip_id, None)
             self.dispatch_waiting()
             return self._get(trip_id)
@@ -244,6 +309,7 @@ class StagingTripStore(DemoStore):
             pilots = list(self._current_pilots())
             for pilot in pilots:
                 pilot["has_offer"] = any(offer.pilot == pilot["id"] for offer in self.offers.values())
+                pilot["offer_stats"] = self.pilot_offer_stats(pilot["id"])
             trips = self.db.execute("""
                 SELECT t.id, t.origin, t.destination, t.stops, t.pilot, t.status,
                        t.paused, t.version, i.source, i.source_order_id,

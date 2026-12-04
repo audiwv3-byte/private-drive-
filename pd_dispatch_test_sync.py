@@ -92,6 +92,10 @@ def register(app, authorized, valid_csrf, *, csrf=None, dispatcher_actor=None):
                 store.ping_pilot(actor)
                 return reply({"trip": store.current(role, actor), "offer": store.pilot_offer(actor)})
             return reply({"trip": store.current(role, actor)})
+        if request.method == "GET" and path == "pilot/offer-stats":
+            if role != "pilot":
+                raise TripError("forbidden", 403)
+            return reply({"stats": store.pilot_offer_stats(actor), "qa_only": True})
         if request.method == "GET" and path == "booking-controls":
             if role != "passenger":
                 raise TripError("forbidden", 403)
@@ -150,6 +154,14 @@ def register(app, authorized, valid_csrf, *, csrf=None, dispatcher_actor=None):
                 if role != "passenger":
                     raise TripError("forbidden", 403)
                 return reply({"trip": store.update_route(trip_id, actor, payload())})
+            if action == ["offer-shown"]:
+                if role != "pilot":
+                    raise TripError("forbidden", 403)
+                body = payload()
+                if set(body) != {"offer_id"} or not isinstance(body["offer_id"], str) or not TRIP_ID.fullmatch(body["offer_id"]):
+                    raise TripError("invalid_offer_response")
+                store.confirm_offer_shown(trip_id, actor, body["offer_id"])
+                return reply({"ok": True, "qa_only": True})
             if action == ["offer"]:
                 if role != "pilot":
                     raise TripError("forbidden", 403)

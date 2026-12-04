@@ -168,7 +168,7 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 {% if pilot_availability_enabled %}<h3>Доступны для назначения</h3><div id="availablePilotList" aria-live="polite">Загрузка…</div>{% endif %}
 <h2 id="pilotsTitle">Пилоты</h2><div class="tabs"><button class="tab active" id="allPilots" aria-pressed="true">Все</button><button class="tab" id="onlinePilots" aria-pressed="false">На линии</button></div>
 {% if persistent_queue_enabled %}<div class="empty">Список пилотов будет доступен после подключения подтверждённых учётных записей.</div>{% elif test_sync_enabled %}
-<div class="card"><strong id="pilotName">Тестовый пилот</strong><p id="pilotStatus">Ожидание данных…</p></div>
+<div class="card"><strong id="pilotName">Тестовый пилот</strong><p id="pilotStatus">Ожидание данных…</p><div id="pilotOfferStats"></div></div>
 <div id="otherPilots"></div>
 {% else %}<div class="empty">Позиции пилотов появятся после авторизованного подключения GPS к единому серверу.</div>
 <h2>Заказ и связь</h2>
@@ -576,6 +576,33 @@ $('autopilot').addEventListener('click',async()=>{
         renderAutopilot();
     }
 });
+const qaOfferStatus={accepted:'Принял',declined:'Отказался',missed:'Пропустил',
+    unconfirmed:'Показ не подтверждён',withdrawn:'Предложение снято'};
+const qaOfferClock=new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Vilnius',
+    dateStyle:'short',timeStyle:'short'});
+function qaOfferStats(card,pilot){
+    const statistics=pilot?.offer_stats;
+    if(!statistics)return;
+    const c=statistics.counts;
+    const summary=document.createElement('p');
+    summary.textContent='Принял: '+c.accepted+' · Отказался: '+c.declined+' · Пропустил: '+c.missed;
+    card.append(summary);
+    const details=document.createElement('details');
+    const caption=document.createElement('summary');
+    caption.textContent='Последние предложения (QA) · время Вильнюса';
+    details.append(caption);
+    const counts=document.createElement('p');
+    counts.textContent='Показ не подтверждён: '+c.unconfirmed+' · Снято: '+c.withdrawn;
+    details.append(counts);
+    const list=document.createElement('ul');
+    for(const entry of statistics.recent){
+        const row=document.createElement('li');
+        row.textContent=qaOfferClock.format(new Date(entry.offered_at))+' · № '+entry.trip_id.slice(0,8)+' · '+qaOfferStatus[entry.outcome];
+        list.append(row);
+    }
+    details.append(list);
+    card.append(details);
+}
 function renderTrips(){
     if(!snapshot)return;
     const trips=snapshot.trips;
@@ -597,6 +624,11 @@ function renderTrips(){
     ) : 'Вне сети';
     $('pilotName').parentElement.hidden=onlyOnline&&!primary?.online;
     $('pilotStatus').textContent=pilotStatus(primary);
+    const primaryStats=$('pilotOfferStats');
+    const statsOpen=primaryStats.querySelector('details')?.open ?? false;
+    primaryStats.replaceChildren();
+    qaOfferStats(primaryStats,primary);
+    if(statsOpen && primaryStats.querySelector('details'))primaryStats.querySelector('details').open=true;
     $('otherPilots').replaceChildren(...pilots.slice(1).filter(p=>!onlyOnline||p.online).map(p=>{
         const card=document.createElement('div');
         card.className='card';
@@ -605,6 +637,7 @@ function renderTrips(){
         const status=document.createElement('p');
         status.textContent=pilotStatus(p);
         card.append(name,status);
+        qaOfferStats(card,p);
         return card;
     }));
     const shown=trips.filter(t=>orderFilter==='all'||

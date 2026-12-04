@@ -367,6 +367,7 @@ if(musicEntry){
 } else if(selectedService){
  const info=document.createElement('p');info.className='note';
  info.textContent='Выбрана услуга: '+selectedService+'. Доступность и окончательная стоимость подтверждаются отдельно.';
+ if(params.get('service')==='sober-driver') info.textContent='Трезвый водитель: обычная цена поездки по этому маршруту × 3. Точную сумму подтвердим до поездки.';
  $('rideDate').closest('.field').before(info);
 }
 
@@ -739,6 +740,7 @@ $('orderForm').addEventListener('submit',async e=>{
   'Куда: '+to,
   date?'Дата/время: '+date.replace('T',' '):'',
   selectedService&&!musicEntry?'Дополнительная услуга: '+selectedService:'',
+  params.get('service')==='sober-driver'?'Тариф: обычная цена поездки по этому маршруту × 3; сумму нужно подтвердить.':'',
   radio?'Радиостанция: '+radio:'',
   music?'Любимый трек: '+music:'',
   climateChoice?'Климат в салоне: '+climateChoice:'',

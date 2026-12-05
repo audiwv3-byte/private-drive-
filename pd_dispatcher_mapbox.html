@@ -30,6 +30,8 @@ aside.right{grid-column:3;border-right:0;border-left:1px solid var(--line)}
 .pilot-marker svg{width:29px;height:29px;overflow:visible;filter:drop-shadow(0 2px 3px #000b);fill:#54463a;stroke:#ffd783;stroke-width:1.75;stroke-linejoin:round}
 .pilot-marker[data-line="on"] svg{fill:#15120e}
 .pilot-marker[data-line="off"] svg{fill:#b3202c}
+.pilot-marker[role="button"]{cursor:pointer}
+.pilot-marker[role="button"]:focus-visible,.driver-card-selected{outline:2px solid #ffd783;outline-offset:3px}
 .passenger-marker{border:2px solid #fff;border-radius:50%;background:#1684d8;color:#fff;display:grid;place-items:center;width:32px;height:32px;font-size:18px;box-shadow:0 2px 8px #000a}
 #glMap,#rasterMap{position:absolute;inset:0;background:#10100f}
 .map-actions{position:absolute;bottom:34px;left:16px;z-index:510;display:flex;gap:8px;flex-wrap:wrap}
@@ -168,7 +170,7 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:400;color:var(--gold);margin:0 0 
 {% if pilot_availability_enabled %}<h3>Доступны для назначения</h3><div id="availablePilotList" aria-live="polite">Загрузка…</div>{% endif %}
 <h2 id="pilotsTitle">Пилоты</h2><div class="tabs"><button class="tab active" id="allPilots" aria-pressed="true">Все</button><button class="tab" id="onlinePilots" aria-pressed="false">На линии</button></div>
 {% if persistent_queue_enabled %}<div class="empty">Список пилотов будет доступен после подключения подтверждённых учётных записей.</div>{% elif test_sync_enabled %}
-<div class="card"><strong id="pilotName">Тестовый пилот</strong><p id="pilotStatus">Ожидание данных…</p><div id="pilotOfferStats"></div></div>
+<div class="card"><strong id="pilotName" tabindex="-1">Тестовый пилот</strong><p id="pilotStatus">Ожидание данных…</p><div id="pilotOfferStats"></div><div id="pilotMapAction"></div></div>
 <div id="otherPilots"></div>
 {% else %}<div class="empty">Позиции пилотов появятся после авторизованного подключения GPS к единому серверу.</div>
 <h2>Заказ и связь</h2>
@@ -603,6 +605,72 @@ function qaOfferStats(card,pilot){
     details.append(list);
     card.append(details);
 }
+let selectedDriverId=null;
+let driverCardSignature;
+const driverCards=new Map();
+function addDriverMapAction(card,id){
+    if(!id)return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn';
+    button.dataset.driverMapId=id;
+    button.addEventListener('click',()=>showDriverPosition(id));
+    card.append(button);
+}
+function showDriverCard(id){
+    if(!snapshot?.pilots?.some(p=>p.id===id))return;
+    if($('onlinePilots').getAttribute('aria-pressed')==='true'&&
+        !snapshot.pilots.some(p=>p.id===id&&p.online))$('allPilots').click();
+    selectedDriverId=id;
+    const card=driverCards.get(id);
+    if(!card)return;
+    for(const [driverId,node] of driverCards)
+        node.classList.toggle('driver-card-selected',driverId===id);
+    const panel=panels.find(button=>button.getAttribute('aria-controls')==='peoplePanel');
+    if(panel)showPanel(panel);
+    showDirectory('pilotDirectory');
+    const heading=card.querySelector('strong');
+    heading?.focus({preventScroll:true});
+    card.scrollIntoView({block:'nearest'});
+}
+function validDriverPosition(position){
+    return Array.isArray(position)&&Number.isFinite(position[0])&&Math.abs(position[0])<=90&&
+        Number.isFinite(position[1])&&Math.abs(position[1])<=180;
+}
+function currentDriverPosition(id){
+    const p=pilotPoints.find(item=>item.id===id&&item.online===true);
+    return validDriverPosition(p?.position)?p.position:null;
+}
+function updateDriverMapButtons(){
+    for(const button of document.querySelectorAll('[data-driver-map-id]')){
+        const id=button.dataset.driverMapId;
+        const pilot=snapshot?.pilots?.find(p=>p.id===id);
+        const point=currentDriverPosition(id);
+        const ready=!!point&&!!(vector||raster);
+        button.disabled=!ready;
+        button.textContent=ready?'Показать на карте':!pilot?.online?'Не на линии':
+            !point?'Нет свежей точки GPS':'Карта загружается';
+    }
+}
+function showDriverPosition(id){
+    const point=currentDriverPosition(id);
+    if(!point||!(vector||raster))return;
+    if(compact.matches){
+        const panel=panels.find(button=>button.getAttribute('aria-controls')==='peoplePanel');
+        if(panel)setPanel(panel,false);
+    }
+    const map=$('map');
+    map.tabIndex=-1;
+    map.focus({preventScroll:true});
+    map.scrollIntoView({block:'nearest'});
+    requestAnimationFrame(()=>{
+        const current=currentDriverPosition(id);
+        if(!current)return;
+        raster?.invalidateSize({pan:false});
+        vector?.resize();
+        focusMap([current[1],current[0]]);
+    });
+}
 function renderTrips(){
     if(!snapshot)return;
     const trips=snapshot.trips;
@@ -622,24 +690,46 @@ function renderTrips(){
     const pilotStatus=p=>p?.online ? (
         p.busy?'В поездке':p.has_offer?'Ожидает ответа на заказ':p.position?'На линии · есть GPS':'На линии · без GPS'
     ) : 'Вне сети';
-    $('pilotName').parentElement.hidden=onlyOnline&&!primary?.online;
-    $('pilotStatus').textContent=pilotStatus(primary);
-    const primaryStats=$('pilotOfferStats');
-    const statsOpen=primaryStats.querySelector('details')?.open ?? false;
-    primaryStats.replaceChildren();
-    qaOfferStats(primaryStats,primary);
-    if(statsOpen && primaryStats.querySelector('details'))primaryStats.querySelector('details').open=true;
-    $('otherPilots').replaceChildren(...pilots.slice(1).filter(p=>!onlyOnline||p.online).map(p=>{
-        const card=document.createElement('div');
-        card.className='card';
-        const name=document.createElement('strong');
-        name.textContent=pilotName(p.id);
-        const status=document.createElement('p');
-        status.textContent=pilotStatus(p);
-        card.append(name,status);
-        qaOfferStats(card,p);
-        return card;
-    }));
+    const driverKey=JSON.stringify([onlyOnline,pilots.map(p=>[p.id,p.online,p.busy,p.has_offer,!!p.position,p.offer_stats])]);
+    if(driverCardSignature!==driverKey){
+        driverCardSignature=driverKey;
+        const activeId=document.activeElement?.dataset.driverMapId;
+        const opened=new Set([...driverCards].filter(([,card])=>card.querySelector('details')?.open).map(([id])=>id));
+        driverCards.clear();
+        const primaryCard=$('pilotName').parentElement;
+        primaryCard.hidden=onlyOnline&&!primary?.online;
+        $('pilotName').textContent=primary?pilotName(primary.id):'Нет водителей';
+        $('pilotStatus').textContent=pilotStatus(primary);
+        const primaryStats=$('pilotOfferStats'),primaryMap=$('pilotMapAction');
+        primaryStats.replaceChildren();
+        primaryMap.replaceChildren();
+        qaOfferStats(primaryStats,primary);
+        if(primary){
+            addDriverMapAction(primaryMap,primary.id);
+            driverCards.set(primary.id,primaryCard);
+        }
+        $('otherPilots').replaceChildren(...pilots.slice(1).filter(p=>!onlyOnline||p.online).map(p=>{
+            const card=document.createElement('div');
+            card.className='card';
+            const name=document.createElement('strong');
+            name.tabIndex=-1;
+            name.textContent=pilotName(p.id);
+            const status=document.createElement('p');
+            status.textContent=pilotStatus(p);
+            card.append(name,status);
+            qaOfferStats(card,p);
+            addDriverMapAction(card,p.id);
+            driverCards.set(p.id,card);
+            return card;
+        }));
+        for(const [driverId,card] of driverCards){
+            card.classList.toggle('driver-card-selected',driverId===selectedDriverId);
+            const stats=card.querySelector('details');
+            if(stats&&opened.has(driverId))stats.open=true;
+        }
+        updateDriverMapButtons();
+        if(activeId)driverCards.get(activeId)?.querySelector('[data-driver-map-id]')?.focus({preventScroll:true});
+    }
     const shown=trips.filter(t=>orderFilter==='all'||
         (orderFilter==='new'&&t.status==='requested')||(orderFilter==='active'&&active(t))||
         (orderFilter==='done'&&t.status==='finished'));
@@ -797,6 +887,7 @@ const buildingLayer='pd-buildings-3d';
 
 function drawPilot(){
     if($('pilotBtn'))$('pilotBtn').disabled=!pilotPoint;
+    {% if test_sync_enabled %}updateDriverMapButtons();{% endif %}
     for(const [id,entry] of pilotMarkers){
         if(!pilotPoints.some(p=>p.id===id)){
             removePilotMarker(entry);
@@ -818,7 +909,9 @@ function drawPilot(){
                 element.className='pilot-marker';
                 element.innerHTML=pilotArrowSvg;
                 marker=new mapboxgl.Marker({element,rotationAlignment:'map'})
-                    .setLngLat([lng,lat]).setPopup(new mapboxgl.Popup().setText(label)).addTo(vector);
+                    .setLngLat([lng,lat])
+                    {% if not test_sync_enabled %}.setPopup(new mapboxgl.Popup().setText(label)){% endif %}
+                    .addTo(vector);
             }else if(raster){
                 marker=L.marker(position,{
                     title:label,
@@ -827,6 +920,16 @@ function drawPilot(){
                 element=marker.getElement();
             }
             if(!marker||!element)continue;
+            {% if test_sync_enabled %}
+            element.setAttribute('role','button');
+            element.tabIndex=0;
+            const open=event=>{event.preventDefault();event.stopPropagation();showDriverCard(id);};
+            // Leaflet itself converts Enter on a focused marker into a click.
+            element.addEventListener('click',open);
+            element.addEventListener('keydown',event=>{
+                if(event.key==='Enter'||event.key===' ')open(event);
+            });
+            {% endif %}
             entry={marker,element,vector:!!vector,point:position,target:position,angle:0,frame:null,lastFix:performance.now()};
             pilotMarkers.set(id,entry);
         }else placePilot(entry,position,animate);

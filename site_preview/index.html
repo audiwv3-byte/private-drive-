@@ -282,6 +282,11 @@
 .home-footer .pd-footer-link-row a{display:inline-flex;align-items:center;min-height:32px;font-size:.81rem;line-height:1.26;white-space:nowrap}
 .home-footer .pd-footer-link-row a:focus-visible{outline:2px solid #f3cf86;outline-offset:3px;border-radius:4px}
 .home-footer .footer-copyright{margin-top:5px;padding-top:5px;font-size:.76rem}
+.home-footer .pd-footer-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;box-sizing:border-box;padding-inline-end:max(0px,calc(145px - max(28px,(100vw - 1160px)/2)))}
+.home-footer .pd-footer-cabinet{margin-inline-start:auto;display:inline-flex;align-items:center;min-height:36px;color:#edcc86;font-size:.83rem;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.home-footer .pd-footer-cabinet:focus-visible{outline:2px solid #f3cf86;outline-offset:3px;border-radius:4px}
+@media(max-width:620px){.home-footer .pd-footer-cabinet{min-height:44px}}
+
 @media(max-width:899px){
  .home-footer .pd-footer-compact{grid-template-columns:minmax(0,1fr);gap:2px}
  .home-footer .pd-footer-link-row a{min-height:36px;white-space:normal}
@@ -452,7 +457,7 @@
         <div class="pd-footer-link-row"><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="documents.html">Документы</a><a href="privacy.html">Конфиденциальность</a><a href="terms.html">Условия поездок и возвратов</a><a href="pilot-privacy.html">Обработка данных водителей</a></div>
       </nav>
     </div>
-    <div class="wrap footer-copyright">© 2026 Ai_fast_work &amp; Jenya_war. Vilnius</div>
+    <div class="wrap footer-copyright pd-footer-meta"><span>© 2026 Ai_fast_work &amp; Jenya_war. Vilnius</span><a class="pd-footer-cabinet" href="https://wilsonpark.pythonanywhere.com/dispatch/login" aria-label="Кабинет — вход в диспетчерскую">Кабинет</a></div>
   </footer>
 <script src="/assets/site-analytics.js"></script></body>
 </html>

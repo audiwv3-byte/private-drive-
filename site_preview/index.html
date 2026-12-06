@@ -55,14 +55,14 @@
 #contact .contact-lead{margin:0 0 18px;color:var(--muted);max-width:540px}
 #contact h2{margin-bottom:18px}
 #contact .catalog-heading{width:max-content;max-width:100%}
-#contact .contact-payments{border:1px solid #ad874c;background:linear-gradient(135deg,#211b14,#120f0e);border-radius:16px;padding:24px;min-width:0}
-#contact .contact-payments h3{color:#f2d7a1;font-size:clamp(1.25rem,2vw,1.55rem);margin-bottom:12px}
-#contact .contact-payments p{line-height:1.6}
+#home-payment .contact-payments{border:1px solid #ad874c;background:linear-gradient(135deg,#211b14,#120f0e);border-radius:16px;padding:24px;min-width:0}
+#home-payment .contact-payments h3{color:#f2d7a1;font-size:clamp(1.25rem,2vw,1.55rem);margin-bottom:12px}
+#home-payment .contact-payments p{line-height:1.6}
 #contact .contact-payment-note{font-size:.82rem;margin:12px 0 16px}
-#contact .contact-payments .button{max-width:100%}
+#home-payment .contact-payments .button{max-width:100%}
 .footer-heading-link{color:inherit;text-decoration:none}
 .footer-heading-link:hover,.footer-heading-link:focus-visible{color:var(--gold);text-decoration:underline}
-@media(max-width:740px){#contact .contact-payment-layout{grid-template-columns:1fr;gap:24px}#contact .contact-payments{padding:20px}}
+@media(max-width:740px){#contact .contact-payment-layout{grid-template-columns:1fr;gap:24px}#home-payment .contact-payments{padding:20px}}
 .partner-avatar{overflow:hidden;padding:0;display:block;background:#101418}
 .partner-avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .partner-feature .partner-links{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none}
@@ -295,38 +295,34 @@
 </style>
 <style id="pd-home-contact-compact">
 #about,#contact{scroll-margin-top:84px}
-#contact{padding-block:clamp(16px,2.4vw,27px)}
-#contact .contact-payment-layout{gap:clamp(12px,2.4vw,28px);align-items:start}
-#contact h2,#contact .contact-payments h3{margin:0 0 6px;font:700 clamp(1.05rem,2vw,1.42rem)/1.2 Georgia,serif;color:#f5dcad}
-#home-contact-title a{color:inherit;text-decoration:underline;text-decoration-color:#c49c64;text-underline-offset:.2em}
-#home-contact-title a:hover{color:#fff2d5}
-#home-contact-title a:focus-visible{outline:2px solid #f3cf86;outline-offset:3px;border-radius:4px}
-#contact .contact-main .actions{gap:6px;flex-wrap:wrap;margin:0}
-#contact .button{min-height:44px;padding:7px 11px;font-size:.83rem}
-#contact .contact-main .button{display:inline-flex;align-items:center;gap:6px}
-#contact .contact-payments{justify-self:end;width:fit-content;max-width:100%;padding:10px 12px}
-#contact .pd-payment-details{display:inline-flex;align-items:center;gap:4px;min-height:32px;color:#f5dcad;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:740px){#contact .contact-payments{justify-self:start}#contact .pd-payment-details{min-height:44px}}
+.pd-booking-options .pd-quick-contacts{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;margin:8px 0 0;padding:0}
+.pd-quick-contacts .button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:7px 10px;font-size:.81rem}
+.pd-quick-contacts .button:focus-visible{outline:2px solid #f3cf86;outline-offset:3px}
+#home-payment{display:flex;justify-content:flex-end;padding-block:clamp(10px,1.8vw,20px)}
+#home-payment .contact-payments{width:fit-content;max-width:100%;padding:10px 12px}
+#home-payment .contact-payments h3{margin:0 0 6px;font:700 clamp(1.05rem,2vw,1.42rem)/1.2 Georgia,serif;color:#f5dcad}
+#home-payment .pd-payment-details{display:inline-flex;align-items:center;gap:4px;min-height:32px;color:#f5dcad;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:740px){#home-payment{justify-content:flex-start}#home-payment .pd-payment-details{min-height:44px}}
 </style>
 <style id="pd-home-payment-logos">
-#contact .pd-payment-logos{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
-#contact .pd-payment-logo{display:grid;place-items:center;inline-size:54px;block-size:30px;border-radius:6px;background:#fff;color:#161616}
-#contact .pd-payment-logo svg{inline-size:40px;block-size:23px;fill:currentColor}
-#contact .pd-payment-visa{color:#1434cb}
+#home-payment .pd-payment-logos{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+#home-payment .pd-payment-logo{display:grid;place-items:center;inline-size:54px;block-size:30px;border-radius:6px;background:#fff;color:#161616}
+#home-payment .pd-payment-logo svg{inline-size:40px;block-size:23px;fill:currentColor}
+#home-payment .pd-payment-visa{color:#1434cb}
 </style>
 </head>
 <body>
   <header class="top" id="top">
     <div class="wrap top-inner">
       <a class="brand" href="#top" aria-label="PRIVATE DRIVE — главная"><img src="assets/pd-logo-official.webp" width="52" height="52" alt="Логотип PRIVATE DRIVE"><span>PRIVATE DRIVE</span></a>
-      <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#about">О нас</a><a href="#contact">Контакты</a></nav>
+      <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#about">О нас</a><a href="contacts.html">Контакты</a></nav>
       <div class="header-actions"><a class="pd-lang" href="lt.html" lang="lt" hreflang="lt" aria-label="Lietuviškai">LT</a><a class="button header-tips" href="payments.html?purpose=tips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm13 1h2a2 2 0 0 1 0 4h-2M2 22h19M8 7c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></svg>Чаевые</a></div>
       <details class="mobile-menu">
         <summary aria-label="Открыть меню сайта"><span class="mobile-menu-icon" aria-hidden="true">☰</span> Меню</summary>
         <nav aria-label="Мобильное меню">
           <a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a>
           <a href="directions.html">Направления</a><a href="payments.html">Оплата</a>
-          <a href="#about">О нас</a><a href="#contact">Контакты</a>
+          <a href="#about">О нас</a><a href="contacts.html">Контакты</a>
           <a href="documents.html">Документы</a>
           <a href="order-map.html?mode=preorder">Заказать поездку</a>
         </nav>
@@ -376,6 +372,11 @@
           <a class="button gold hero-night-primary" href="order-map.html?mode=preorder">Открыть карту и заказать <span aria-hidden="true">→</span></a>
           <p class="hero-night-legal">Заявка без списания средств. Подтверждение поездки — после согласования. <a href="privacy.html">Конфиденциальность</a>.</p>
         </aside>
+        <nav id="contact" class="pd-quick-contacts" aria-label="Быстрые контакты">
+        <a class="button outline" href="https://t.me/PrivateDraive" aria-label="Написать PRIVATE DRIVE в Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14 22 3"/></svg> Telegram</a>
+        <a class="button outline" href="https://www.instagram.com/privatedraive/" aria-label="Открыть Instagram PRIVATE DRIVE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"/></svg> Instagram</a>
+        <a class="button outline" href="mailto:eurobaltictransfer@gmail.com" aria-label="Написать PRIVATE DRIVE по электронной почте"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg> E-mail</a>
+        </nav>
     </section>
       <div class="pd-trip-catalog">
         <section class="section wrap" id="extras" aria-labelledby="home-services-title">
@@ -425,16 +426,7 @@
 </section>
       </div>
     </div>
-    <section id="contact" class="section wrap" aria-labelledby="home-contact-title">
-  <div class="contact-payment-layout">
-    <div class="contact-main">
-      <h2 id="home-contact-title"><a href="contacts.html">Контакты</a></h2>
-      <div class="actions">
-        <a class="button outline" href="https://t.me/PrivateDraive" aria-label="Написать PRIVATE DRIVE в Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14 22 3"/></svg> Telegram</a>
-        <a class="button outline" href="https://www.instagram.com/privatedraive/" aria-label="Открыть Instagram PRIVATE DRIVE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"/></svg> Instagram</a>
-        <a class="button outline" href="mailto:eurobaltictransfer@gmail.com" aria-label="Написать PRIVATE DRIVE по электронной почте"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg> E-mail</a>
-      </div>
-    </div>
+    <section id="home-payment" class="section wrap" aria-labelledby="contact-payments-title">
     <aside class="contact-payments" aria-labelledby="contact-payments-title">
       <h3 id="contact-payments-title">Способы оплаты</h3>
       <!-- Brand marks: Simple Icons (CC0), 729dbe463529b4a7c692443dc9df7de3360736c3; marks belong to their owners. -->
@@ -446,8 +438,7 @@
       </ul>
       <a class="pd-payment-details" href="payments.html">Подробнее об оплате <span aria-hidden="true">→</span></a>
     </aside>
-  </div>
-</section>
+    </section>
   <div class="wrap"><p class="small-print" style="font-size:.72rem;opacity:.82">Фотографии Клайпеды и Варшавы: <a href="https://commons.wikimedia.org/wiki/File:Klaipeda%20old%20town.jpg" target="_blank" rel="noopener noreferrer">Панорама Клайпеды</a> · <a href="https://commons.wikimedia.org/wiki/File:Skyline%20of%20Warsaw%2C%20Poland.jpg" target="_blank" rel="noopener noreferrer">Панорама Варшавы</a>. Авторство и условия использования — на страницах файлов Wikimedia Commons.</p></div>
 </main>
   <footer id="documents" class="home-footer">

@@ -57,36 +57,59 @@
     if (page === '/order-map.html') send('booking');
   }
 
-  const panel = document.createElement('aside');
+  const panel = document.createElement('dialog');
   panel.className = 'pd-analytics-consent';
-  panel.setAttribute('aria-label', 'Аналитика сайта');
-  panel.innerHTML = '<p>Разрешишь аналитику посещений? Учитываем страницы, источник перехода и открытие формы заказа.</p>' +
-    '<button type="button" data-analytics="allow">Разрешить</button> ' +
-    '<button type="button" data-analytics="deny">Отклонить</button> ' +
-    '<a href="/privacy.html#site-analytics">Подробнее</a>';
+  panel.setAttribute('aria-labelledby', 'pd-analytics-title');
+  panel.setAttribute('aria-describedby', 'pd-analytics-description');
+  panel.innerHTML = '<h2 id="pd-analytics-title" tabindex="-1">Разрешить аналитику?</h2>' +
+    '<p id="pd-analytics-description">Собираем статистику посещений, источников перехода и открытий формы заказа. Без аналитики сайт и бронирование работают как обычно.</p>' +
+    '<div class="pd-analytics-actions">' +
+    '<button type="button" data-analytics="allow">Разрешить</button>' +
+    '<button type="button" data-analytics="deny">Отклонить</button></div>' +
+    '<a href="/privacy.html#site-analytics">Подробнее об аналитике</a>';
+
   const settings = document.createElement('button');
   settings.className = 'pd-analytics-settings';
   settings.type = 'button';
   settings.textContent = 'Настройки аналитики';
-  settings.addEventListener('click', () => {
-    panel.hidden = false;
-    panel.querySelector('button').focus();
-  });
-  panel.addEventListener('click', event => {
-    const choice = event.target.dataset.analytics;
-    if (choice !== 'allow' && choice !== 'deny') return;
+  settings.setAttribute('aria-haspopup', 'dialog');
+
+  function openPanel() {
+    if (panel.open) return;
+    panel.showModal();
+    panel.querySelector('h2').focus();
+  }
+
+  function applyChoice(choice) {
     try {
       const previous = storage.choices.getItem(preference);
       storage.choices.setItem(preference, choice);
-      panel.hidden = true;
       if (choice === 'deny') storage.visits.removeItem(sessionKey);
       else if (previous !== 'allow') viewed();
-      settings.focus();
-    } catch (_) { panel.hidden = true; }
+    } catch (_) {
+      // If the preference cannot be saved, do not start analytics.
+    } finally {
+      panel.close();
+      settings.focus({ preventScroll: true });
+    }
+  }
+
+  settings.addEventListener('click', openPanel);
+  panel.addEventListener('click', event => {
+    const choice = event.target.closest('button[data-analytics]')?.dataset.analytics;
+    if (choice === 'allow' || choice === 'deny') applyChoice(choice);
   });
-  // Keep the order map clear; settings remain available on demand.
-  panel.hidden = page === '/order-map.html' || !!storage.choices.getItem(preference);
+  panel.addEventListener('cancel', event => {
+    event.preventDefault();
+    // Closing a first-visit prompt does not grant consent. In settings, Escape leaves the previous choice alone.
+    if (!storage.choices.getItem(preference)) applyChoice('deny');
+    else panel.close();
+  });
+
   document.body.append(settings, panel);
   window.pdSiteEvent = send;
+  const savedChoice = storage.choices.getItem(preference);
+  // A direct link to the booking map should remain unobstructed.
+  if (page !== '/order-map.html' && savedChoice !== 'allow' && savedChoice !== 'deny') openPanel();
   viewed();
 })();

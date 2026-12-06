@@ -1,12 +1,24 @@
 .pd-analytics-consent,.pd-analytics-settings{
-  position:fixed;z-index:2000;right:12px;bottom:12px;
-  background:#191511;color:#fff1d9;border:1px solid #ae8348;border-radius:9px;
-  font:14px/1.4 system-ui,sans-serif
+  background:#191511;color:#fff1d9;border:1px solid #ae8348;border-radius:12px;
+  font:14px/1.45 system-ui,sans-serif
 }
-.pd-analytics-consent{max-width:min(390px,calc(100% - 24px));padding:12px}
-.pd-analytics-consent p{margin:0 0 8px;color:inherit}
-.pd-analytics-consent button,.pd-analytics-settings{color:#fff1d9;background:#191511;
-  border:1px solid #ae8348;border-radius:7px;padding:7px;font:inherit;cursor:pointer}
-.pd-analytics-consent a{display:inline-block;color:#edcc86;padding:7px}
-.pd-analytics-settings{font-size:11px;min-height:32px}
-body:has(.pd-analytics-consent:not([hidden])) .pd-analytics-settings{visibility:hidden}
+.pd-analytics-consent{
+  position:fixed;inset:0 auto auto 0;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;
+  box-sizing:border-box;width:min(410px,calc(100% - 32px));max-width:100%;
+  max-height:calc(100% - 32px);overflow:auto;padding:20px;box-shadow:0 12px 44px #0009
+}
+.pd-analytics-consent::backdrop{background:#0008}
+.pd-analytics-consent:not([open]){display:none}
+.pd-analytics-consent h2{color:inherit;font:700 21px/1.2 system-ui,sans-serif;margin:0 0 8px}
+.pd-analytics-consent p{margin:0 0 14px;color:inherit}
+.pd-analytics-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pd-analytics-consent button,.pd-analytics-settings{
+  color:#fff1d9;background:#241d16;border:1px solid #ae8348;border-radius:7px;
+  padding:7px 8px;font:inherit;cursor:pointer
+}
+.pd-analytics-consent button{min-height:44px}
+.pd-analytics-consent button:hover,.pd-analytics-settings:hover{background:#382a1d}
+.pd-analytics-consent a{display:inline-flex;align-items:center;min-height:44px;color:#edcc86;text-decoration:underline}
+.pd-analytics-consent button:focus-visible,.pd-analytics-consent a:focus-visible,.pd-analytics-settings:focus-visible{outline:2px solid #f3cf86;outline-offset:3px}
+.pd-analytics-settings{position:fixed;z-index:2000;right:12px;bottom:12px;font-size:11px;min-height:32px}
+body:has(.pd-analytics-consent[open]) .pd-analytics-settings{visibility:hidden}

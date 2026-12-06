@@ -43,3 +43,12 @@
 }
 .hero.hero-night .pd-hero-book-light:hover{border-color:#a6e2ff;background:#17232b;color:#fff4df}
 .hero.hero-night .pd-hero-book-light:focus-visible{outline:2px solid #cceeff;outline-offset:3px}
+.hero.hero-night .pd-hero-book-light > span:first-child{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(.94rem,1.52vw,1.08rem);
+  font-weight:700;
+  letter-spacing:.012em;
+}
+@media(min-width:741px){
+ .hero.hero-night .pd-contest-on-car{position:relative;top:-14px}
+}

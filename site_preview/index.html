@@ -266,8 +266,8 @@
 <style id="pd-home-service-compact">
 #extras {padding-block:clamp(16px,2.4vw,27px)}
 :is(#extras,#transfers) h2 {margin:0 0 10px;font:700 clamp(1.05rem,2vw,1.42rem)/1.2 Georgia,serif;color:#f5dcad}
-#extras h2 a {color:#f5dcad;text-decoration:none}
-#extras h2 a:hover,#extras h2 a:focus-visible {text-decoration:underline}
+:is(#extras,#transfers) h2 a {color:#f5dcad;text-decoration:none}
+:is(#extras,#transfers) h2 a:hover,:is(#extras,#transfers) h2 a:focus-visible {text-decoration:underline}
 #extras .catalog-route-image img {display:block}
 #extras .catalog-route-price {max-width:calc(100% - 14px);font-size:clamp(.72rem,1.65vw,1.04rem);padding:4px 6px;border-radius:7px;top:7px;right:6px}
 #extras .catalog-route-link h3 {overflow-wrap:anywhere}
@@ -389,7 +389,7 @@
     </section>
         <section id="transfers" class="section shaded" aria-labelledby="home-directions-title">
   <div class="wrap">
-    <h2 id="home-directions-title">Популярные направления</h2>
+    <h2 id="home-directions-title"><a href="directions.html">Популярные направления</a></h2>
     <div class="grid routes">
 <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;airport=to" aria-label="Аэропорт Вильнюса, 40 евро — открыть форму заказа">
             <div class="catalog-route-image"><img src="assets/service-airport.webp" width="360" height="400" alt="Вход и фасад аэропорта Вильнюса" loading="lazy"><strong class="catalog-route-price">40 €</strong></div>

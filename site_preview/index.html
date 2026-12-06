@@ -238,6 +238,30 @@
 .pd-quick-order p{margin:4px 0 0}
 .pd-quick-order .button{min-height:44px}
 </style>
+<style id="pd-trip-row-layout">
+@media(min-width:900px){
+ .pd-trip-row{
+  width:min(1160px,calc(100% - 24px));margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);
+  gap:clamp(14px,2.1vw,28px);align-items:start;
+ }
+ .pd-trip-row > .pd-booking-options{width:100%;margin:0;padding:0}
+ .pd-trip-row .pd-booking-options > .hero-night-booking{width:100%;margin:0}
+ .pd-trip-row #transfers{min-width:0;margin:0;padding:0;background:none;border:0}
+ .pd-trip-row #transfers > .wrap{width:100%;max-width:none;margin:0}
+ .pd-trip-row #transfers .catalog-heading{font-size:clamp(1.15rem,2.15vw,1.7rem);margin-bottom:10px;padding:5px 8px;line-height:1.15}
+ .pd-trip-row #transfers .routes{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.8vw,10px)}
+ .pd-trip-row #transfers .catalog-route-link{border-radius:11px}
+ .pd-trip-row #transfers .catalog-route-image img{aspect-ratio:4/4.35;display:block}
+ .pd-trip-row #transfers .catalog-route-price{
+  top:7px;right:6px;padding:4px 6px;border-radius:7px;
+  font-size:clamp(.8rem,1.4vw,1.13rem);
+ }
+ .pd-trip-row #transfers .card-content{padding:9px 5px 7px;gap:3px}
+ .pd-trip-row #transfers .catalog-route-link h3{font-size:clamp(.8rem,1.3vw,1.03rem)}
+ .pd-trip-row #transfers .catalog-route-cta{font-size:.67rem}
+}
+</style>
 </head>
 <body>
   <header class="top" id="top">
@@ -279,6 +303,7 @@
         </div>
       </div>
     </section>
+    <div class="pd-trip-row">
     <section class="wrap pd-booking-options" aria-label="Варианты заказа">
         <aside class="hero-night-booking" aria-labelledby="booking-title">
           <p class="eyebrow">PRIVATE DRIVE · ПРЕДВАРИТЕЛЬНЫЙ ЗАКАЗ</p>
@@ -299,17 +324,6 @@
           <a class="button gold hero-night-primary" href="order-map.html?mode=preorder">Открыть карту и заказать <span aria-hidden="true">→</span></a>
           <p class="hero-night-legal">Заявка без списания средств. Подтверждение поездки — после согласования. <a href="privacy.html">Конфиденциальность</a>.</p>
         </aside>
-    </section>
-    <section class="section wrap" id="extras">
-      <h2><a class="catalog-heading" href="services.html"><span>Услуги</span><span class="catalog-heading-motion fly" aria-hidden="true">✈</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-      <div class="home-service-grid">
-<a class="home-service" href="order-map.html?mode=preorder&amp;airport=to"><img src="assets/service-airport.webp" alt="Трансфер в аэропорт" loading="lazy"><span class="home-service-overlay"><strong>Трансфер в аэропорт</strong><small>40 €</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=personal-driver"><img src="assets/service-driver.webp" alt="Персональный водитель" loading="lazy"><span class="home-service-overlay"><strong>Персональный водитель</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="roadside.html"><img src="assets/roadside/showcase.webp" alt="" width="960" height="640" loading="lazy" decoding="async"><span class="home-service-overlay"><strong>Автопомощь</strong><span aria-hidden="true">↗</span></span></a>
-<a class="home-service home-service-flowers" href="order-map.html?mode=preorder&amp;service=flowers"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Цветы к поездке" loading="lazy" decoding="async" onerror="this.style.opacity='0'"><span class="home-service-overlay"><strong>Цветы к поездке</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=parcel"><img src="assets/service-parcel.webp" alt="Доставка посылок" loading="lazy"><span class="home-service-overlay"><strong>Доставка посылок</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-</div>
-      <a class="catalog-more" href="services.html">Все услуги →</a>
     </section>
     <section id="transfers" class="section shaded">
   <div class="wrap">
@@ -336,6 +350,19 @@
     <a class="catalog-more" href="directions.html">Все направления →</a>
   </div>
 </section>
+    </div>
+    <section class="section wrap" id="extras">
+      <h2><a class="catalog-heading" href="services.html"><span>Услуги</span><span class="catalog-heading-motion fly" aria-hidden="true">✈</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
+      <div class="home-service-grid">
+<a class="home-service" href="order-map.html?mode=preorder&amp;airport=to"><img src="assets/service-airport.webp" alt="Трансфер в аэропорт" loading="lazy"><span class="home-service-overlay"><strong>Трансфер в аэропорт</strong><small>40 €</small><span aria-hidden="true">↗</span></span></a>
+<a class="home-service" href="order-map.html?mode=preorder&amp;service=personal-driver"><img src="assets/service-driver.webp" alt="Персональный водитель" loading="lazy"><span class="home-service-overlay"><strong>Персональный водитель</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
+<a class="home-service" href="roadside.html"><img src="assets/roadside/showcase.webp" alt="" width="960" height="640" loading="lazy" decoding="async"><span class="home-service-overlay"><strong>Автопомощь</strong><span aria-hidden="true">↗</span></span></a>
+<a class="home-service home-service-flowers" href="order-map.html?mode=preorder&amp;service=flowers"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Цветы к поездке" loading="lazy" decoding="async" onerror="this.style.opacity='0'"><span class="home-service-overlay"><strong>Цветы к поездке</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
+<a class="home-service" href="order-map.html?mode=preorder&amp;service=parcel"><img src="assets/service-parcel.webp" alt="Доставка посылок" loading="lazy"><span class="home-service-overlay"><strong>Доставка посылок</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
+</div>
+      <a class="catalog-more" href="services.html">Все услуги →</a>
+    </section>
+
 <section id="partners" class="section wrap">
       <h2><a class="catalog-heading partner-section-title" href="friends.html" aria-label="Открыть страницу Наши друзья"><span>Наши друзья</span><span class="catalog-heading-motion" aria-hidden="true">🤝 ↗</span></a></h2>
       <div class="partner-photo-grid">

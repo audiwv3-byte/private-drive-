@@ -232,6 +232,13 @@
 }
 </style>
 <link rel="stylesheet" href="assets/roadside.css">
+<style id="pd-quick-order-compact">
+.pd-quick-order {padding-block:clamp(16px,2.4vw,27px)}
+.pd-quick-order .pd-quick-order-inner{max-width:740px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
+.pd-quick-order h2{margin:0;font-size:clamp(1.4rem,2.35vw,1.9rem)}
+.pd-quick-order p{margin:4px 0 0}
+.pd-quick-order .button{min-height:44px}
+</style>
 </head>
 <body>
   <header class="top" id="top">
@@ -354,7 +361,12 @@
       </div>
       </div>
     </section>
-    <section id="about" class="section shaded"><div class="wrap contact-block"><div><h2>PRIVATE DRIVE</h2></div><div><h2>Заказ поездки</h2><p>Задай маршрут, дату и пожелания — мы уточним доступность и стоимость.</p><a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a></div></div></section>
+    <section id="about" class="shaded pd-quick-order" aria-labelledby="quick-order-title">
+      <div class="wrap pd-quick-order-inner">
+        <div><h2 id="quick-order-title">Заказ поездки</h2><p>Укажи маршрут и дату.</p></div>
+        <a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a>
+      </div>
+    </section>
     <section id="contact" class="section wrap">
   <div class="contact-payment-layout">
     <div class="contact-main">

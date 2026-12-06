@@ -325,7 +325,9 @@ syncTemperature();
 const preorder=params.get('mode')==='preorder';
 let airportDirection=['to','from'].includes(params.get('airport'))?params.get('airport'):null;
 const airportLabel='Аэропорт Вильнюса (VNO)';
-const airportBaseFare=40, meetSignFee=15;
+const airportBaseFare=30, meetSignFee=15;
+const promoRoutePrices={kaunas:90,klaipeda:210,warsaw:412.50};
+const promoMoney=(amount)=>Number.isInteger(amount)?String(amount):amount.toFixed(2).replace(".",",");
 let airportSign=null,airportFare=null;
 const airportMeeting=()=>airportDirection==='from'&&Boolean(airportSign?.checked);
 function syncAirportFare(){
@@ -360,13 +362,14 @@ const routeDestinations={
  'palanga':'Паланга, Литва'
 };
 const selectedRoute=Object.prototype.hasOwnProperty.call(routeDestinations,params.get('route'))?params.get('route'):null;
+const selectedPromoFare=Object.hasOwn(promoRoutePrices,selectedRoute)?promoRoutePrices[selectedRoute]:null;
 if(selectedRoute && !airportDirection){
  $('from').value='Вильнюс, Литва';
  $('to').value=routeDestinations[selectedRoute];
  const destination=routeDestinations[selectedRoute];
  const explanation=document.createElement('p');
  explanation.className='note route-context';
- explanation.textContent='Маршрут выбран: Вильнюс → '+destination+'. Для отправки укажи название и тип улицы (например, Gedimino pr. 12) и номер дома для обоих адресов либо точные координаты GPS. Названий городов недостаточно. Цена подтверждается отдельно.';
+ explanation.textContent='Маршрут выбран: Вильнюс → '+destination+'. '+(selectedPromoFare===null?'':'Цена поездки со скидкой −25%: '+promoMoney(selectedPromoFare)+' €. ')+'Для отправки укажи название и тип улицы (например, Gedimino pr. 12) и номер дома для обоих адресов либо точные координаты GPS. Названий городов недостаточно. Цена подтверждается отдельно.';
  $('sheetBody').querySelector('.booking-intro').after(explanation);
 }
 
@@ -388,7 +391,7 @@ if(airportDirection){
  $('to').value=airportDirection==='to'?airportLabel:vilnius;
  updateAirportDirection();
  document.querySelector('h1').textContent=`Трансфер · ${airportBaseFare} €`;
- document.querySelector('.booking-intro').textContent=`Трансфер аэропорт ↔ Вильнюс · ${airportBaseFare} €. Уточни адрес подачи и выбери дату и время.`;
+ document.querySelector('.booking-intro').textContent=`Трансфер аэропорт ↔ Вильнюс · ${airportBaseFare} € со скидкой −25%. Уточни адрес подачи и выбери дату и время.`;
  airportFare=document.createElement('p');
  airportFare.className='note route-context';
  airportFare.setAttribute('aria-live','polite');
@@ -755,6 +758,7 @@ $('orderForm').addEventListener('submit',async e=>{
 
  const draft=[
   airportDirection?'PRIVATE DRIVE — трансфер аэропорт · '+(airportBaseFare+(airportMeeting()?meetSignFee:0))+' €':preorder?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
+  (airportDirection||selectedPromoFare!==null)?'Цена поездки со скидкой −25%: '+promoMoney(airportDirection?airportBaseFare:selectedPromoFare)+' €':'',
   'Откуда: '+from,
   'Куда: '+to,
   date?'Дата/время: '+date.replace('T',' '):'',

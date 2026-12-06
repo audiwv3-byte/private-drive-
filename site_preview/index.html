@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="assets/corporate.css">
 <link rel="stylesheet" href="/assets/site-analytics.css"><style>
 /* PRIVATE DRIVE approved photo-price route cards; scoped to this page only. */
+#extras .pd-music-art{aspect-ratio:4/4.35;display:grid;place-items:center;color:#eccc88;background:radial-gradient(ellipse at 42% 34%,#544020 0%,#292016 46%,#15110f 79%)}
+#extras .pd-music-art svg{width:65%;max-width:108px;filter:drop-shadow(0 0 10px #dca95865)}
+#extras .pd-music-card .catalog-route-cta{max-width:14em;line-height:1.2}
+#extras a[href$="service=flowers"] .catalog-route-image img{object-position:center 42%}
 :is(#transfers,#extras) .routes{align-items:stretch;gap:14px}
 :is(#transfers,#extras) .catalog-route-link{display:block;position:relative;isolation:isolate;min-width:0;border:1px solid #c39951;border-radius:20px;overflow:hidden;background:#15110f;box-shadow:0 12px 30px #0003;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 :is(#transfers,#extras) .catalog-route-link:hover{transform:translateY(-4px);border-color:#f3cf86;box-shadow:0 16px 36px #0008}
@@ -405,6 +409,12 @@
         <section class="section wrap" id="extras" aria-labelledby="home-services-title">
       <h2 id="home-services-title"><a href="services.html">Услуги</a></h2>
       <div class="grid routes">
+        <a class="card catalog-route-link pd-music-card" href="order-map.html?mode=preorder&amp;service=music">
+          <div class="catalog-route-image pd-music-art" aria-hidden="true">
+            <svg viewBox="0 0 96 96" fill="none" focusable="false"><circle cx="48" cy="48" r="37" stroke="currentColor" stroke-opacity=".36" stroke-width="1"/><circle cx="48" cy="48" r="29" stroke="currentColor" stroke-opacity=".2" stroke-width="1"/><path d="M43 61V36l22-6v25M43 61c0 3-4 6-9 6s-8-2-8-5 4-6 9-6c4 0 8 2 8 5Zm22-6c0 3-4 6-9 6s-8-2-8-5 4-6 9-6c4 0 8 2 8 5Z" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="card-content"><h3>Музыка в поездке</h3><span class="catalog-route-cta">Радио или любимый трек при заказе</span></div>
+        </a>
         <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=personal-driver">
           <div class="catalog-route-image"><img src="assets/service-driver.webp" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">30 € / час</strong></div>
           <div class="card-content"><h3>Персональный водитель</h3></div>
@@ -414,12 +424,8 @@
           <div class="card-content"><h3>Автопомощь</h3></div>
         </a>
         <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=flowers">
-          <div class="catalog-route-image"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
+          <div class="catalog-route-image"><img src="assets/liana-flowers-bouquet.webp" width="720" height="900" alt="Букет светлых роз" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
           <div class="card-content"><h3>Цветы к поездке</h3></div>
-        </a>
-        <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=parcel">
-          <div class="catalog-route-image"><img src="assets/service-parcel.webp" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
-          <div class="card-content"><h3>Доставка посылок</h3></div>
         </a>
       </div>
     </section>

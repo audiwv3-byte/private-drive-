@@ -1,0 +1,5 @@
+.pd-contest{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) clamp(44px,11vw,91px);align-items:center;gap:clamp(10px,2.5vw,24px);width:min(68rem,calc(100% - 2rem));margin:14px auto 16px;padding:12px clamp(12px,3vw,24px);border:1px solid rgba(220,176,87,.55);border-radius:16px;background:linear-gradient(112deg,rgba(49,33,17,.62),rgba(22,18,14,.67));box-shadow:0 10px 24px #0003;color:#f8eedc}
+.lt-page .pd-contest{width:100%}
+.pd-contest h2{color:#f5cf80;font:700 clamp(1.05rem,3vw,1.51rem)/1.2 Georgia,serif;margin:0 0 .28rem}
+.pd-contest p{margin:0;color:#e7d9c3;font:500 clamp(.82rem,2.4vw,.97rem)/1.4 system-ui}
+.pd-contest svg{display:block;width:100%;height:auto;max-height:88px}

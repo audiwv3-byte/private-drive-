@@ -233,13 +233,6 @@
   .hero.hero-lux.hero-night .hero-night-intro .hero-detail { margin-block: 7px; }
 }
 </style>
-<style id="pd-quick-order-compact">
-.pd-quick-order {padding-block:clamp(16px,2.4vw,27px)}
-.pd-quick-order .pd-quick-order-inner{max-width:740px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
-.pd-quick-order h2{margin:0;font-size:clamp(1.4rem,2.35vw,1.9rem)}
-.pd-quick-order p{margin:4px 0 0}
-.pd-quick-order .button{min-height:44px}
-</style>
 <style id="pd-trip-row-layout">
 @media(min-width:900px){
  .pd-trip-row{
@@ -302,6 +295,18 @@
  .home-footer .pd-footer-link-row a{min-height:40px}
 }
 </style>
+<style id="pd-home-contact-compact">
+#about,#contact{scroll-margin-top:84px}
+#contact{padding-block:clamp(16px,2.4vw,27px)}
+#contact .contact-payment-layout{gap:clamp(12px,2.4vw,28px);align-items:start}
+#contact h2,#contact .contact-payments h3{margin:0 0 6px;font:700 clamp(1.05rem,2vw,1.42rem)/1.2 Georgia,serif;color:#f5dcad}
+#contact .contact-lead{margin:0 0 9px;font-size:.88rem}
+#contact .contact-main .actions{gap:6px;flex-wrap:wrap}
+#contact .button{min-height:44px;padding:7px 11px;font-size:.83rem}
+#contact .contact-payments{padding:12px 14px}
+#contact .contact-payments p{margin:0;font-size:.85rem;line-height:1.45}
+#contact .contact-payments .contact-payment-note{margin:5px 0 8px;font-size:.8rem}
+</style>
 </head>
 <body>
   <header class="top" id="top">
@@ -326,7 +331,7 @@
       <img class="hero-lux-photo" src="assets/ride-comfort-car-only.webp" width="1600" height="800" alt="" decoding="async" fetchpriority="high">
       <div class="hero-lux-shade" aria-hidden="true"></div>
       <div class="wrap hero-night-layout">
-        <div class="hero-night-intro">
+        <div class="hero-night-intro" id="about">
           <h1 id="hero-title">Ваша поездка —<br><em>наша забота</em></h1>
           <p class="hero-detail">Комфорт начинается с мелочей.</p>
         </div>
@@ -413,17 +418,11 @@
 </section>
       </div>
     </div>
-    <section id="about" class="shaded pd-quick-order" aria-labelledby="quick-order-title">
-      <div class="wrap pd-quick-order-inner">
-        <div><h2 id="quick-order-title">Заказ поездки</h2><p>Укажи маршрут и дату.</p></div>
-        <a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a>
-      </div>
-    </section>
-    <section id="contact" class="section wrap">
+    <section id="contact" class="section wrap" aria-labelledby="home-contact-title">
   <div class="contact-payment-layout">
     <div class="contact-main">
-      <h2><a class="catalog-heading" href="https://t.me/PrivateDraive" target="_blank" rel="noopener noreferrer" aria-label="Контакты PRIVATE DRIVE — связаться в Telegram"><span>Контакты</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-      <p class="contact-lead">Свяжись с PRIVATE DRIVE для бронирования поездки и уточнения деталей.</p>
+      <h2 id="home-contact-title">Контакты</h2>
+      <p class="contact-lead">Бронирование и вопросы</p>
       <div class="actions">
         <a class="button gold" href="https://t.me/PrivateDraive" target="_blank" rel="noopener noreferrer">Telegram PRIVATE DRIVE</a>
         <a class="button outline" href="mailto:eurobaltictransfer@gmail.com">Написать на email</a>

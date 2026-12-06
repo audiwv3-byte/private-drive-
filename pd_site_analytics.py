@@ -3,6 +3,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from threading import Lock
 
+from pd_marketing_conversions import KINDS, REPORT_SQL as CONVERSION_SQL
+
 from flask import Response, abort, redirect, render_template_string, request, url_for
 
 ORIGIN = "https://privatedrive.lt"
@@ -47,7 +49,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:.55rem;border-bottom:1px
 {% for label, totals in channels %}<tr><th scope="row">{{ label }}</th>
 {% for total in totals %}<td>{{ total }}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
-<p>Подтверждённые регистрации и первые заказы: пока не подключены.</p>
+<h2>Подтверждённые регистрации и первые заказы</h2>
+{% if conversions is none %}<p>Подтверждённые регистрации и первые заказы: пока не подключены.</p>
+{% else %}<div class="wide"><table><thead><tr><th>Источник</th><th>Пассажиры</th>
+<th>Водители</th><th>Первые заказы</th></tr></thead><tbody>
+{% for label, totals in conversions %}<tr><th scope="row">{{ label }}</th>
+{% for total in totals %}<td>{{ total }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>{% endif %}
 <h2>Подписчики</h2><p>Динамика доступна только при наличии снимков за обе даты.</p>
 <div class="wide"><table><thead><tr><th>Источник</th><th>Подписчики</th>
 <th>За 7 дней</th><th>За 30 дней</th><th>Дата снимка</th></tr></thead><tbody>
@@ -95,6 +103,15 @@ def marketing_totals(rows):
         result[0] += visits
         result[1] += bookings
         result[2] += telegram
+    return list(counts.items())
+
+
+def conversion_totals(rows):
+    by_alias = {alias: name for name, aliases in MARKETING_CHANNELS for alias in aliases}
+    counts = {name: [0, 0, 0] for name, _ in MARKETING_CHANNELS}
+    counts["Неизвестно"] = [0, 0, 0]
+    for source, kind, count in rows:
+        counts[by_alias.get(source, "Неизвестно")][KINDS.index(kind)] += count
     return list(counts.items())
 
 
@@ -208,6 +225,12 @@ def register(app, authorized, connect):
         with connect() as conn:
             available = conn.execute("SELECT to_regclass('pd_site_funnel')").fetchone()[0] is not None
             rows = conn.execute(MARKETING_REPORT_SQL, (cutoff,)).fetchall() if available else []
+            conversion_table = conn.execute("SELECT to_regclass('pd_marketing_conversions')").fetchone()[0]
+            conversions = None
+            if conversion_table:
+                confirmed = conn.execute(CONVERSION_SQL, (cutoff, now)).fetchall()
+                if confirmed:
+                    conversions = conversion_totals(confirmed)
             snapshots = conn.execute("SELECT to_regclass('pd_marketing_follower_snapshots')").fetchone()[0]
             follower_rows = conn.execute("""
                 SELECT channel, observed_on, followers
@@ -216,7 +239,7 @@ def register(app, authorized, connect):
             """, (now.date() - timedelta(days=60), now.date())).fetchall() if snapshots else []
         return Response(
             render_template_string(MARKETING_REPORT, available=available, channels=marketing_totals(rows),
-                                   followers=follower_totals(follower_rows)),
+                                   followers=follower_totals(follower_rows), conversions=conversions),
             content_type="text/html; charset=utf-8",
             headers={
                 "Cache-Control": "private, no-store",

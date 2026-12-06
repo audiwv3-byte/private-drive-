@@ -10,32 +10,32 @@
   <link rel="stylesheet" href="assets/corporate.css">
 <link rel="stylesheet" href="/assets/site-analytics.css"><style>
 /* PRIVATE DRIVE approved photo-price route cards; scoped to this page only. */
-#transfers .routes{align-items:stretch;gap:14px}
-#transfers .catalog-route-link{display:block;position:relative;isolation:isolate;min-width:0;border:1px solid #c39951;border-radius:20px;overflow:hidden;background:#15110f;box-shadow:0 12px 30px #0003;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-#transfers .catalog-route-link:hover{transform:translateY(-4px);border-color:#f3cf86;box-shadow:0 16px 36px #0008}
-#transfers .catalog-route-link:focus-visible{outline:3px solid #f3cf86;outline-offset:4px}
-#transfers .catalog-route-image{position:relative;overflow:hidden;background:#24201b}
-#transfers .catalog-route-image img{width:100%;height:auto;aspect-ratio:4/4.3;object-fit:cover;object-position:center;transition:transform .25s ease}
-#transfers .catalog-route-link:hover img{transform:scale(1.04)}
-#transfers .catalog-route-price{position:absolute;z-index:1;top:14px;right:12px;display:inline-block;margin:0;padding:9px 14px;border:1px solid #eac47d;border-radius:14px;background:linear-gradient(140deg,#3b2810f5,#12100dec);color:#fff2d2;font:700 clamp(1.45rem,2.3vw,2.15rem)/1.15 Georgia,serif;white-space:nowrap;text-shadow:0 2px 4px #000a;box-shadow:0 4px 14px #0009}
-#transfers .catalog-route-image::after{content:"";position:absolute;inset:auto 0 0;height:18%;background:linear-gradient(transparent,#100d0bc9);pointer-events:none}
-#transfers .catalog-route-link .card-content{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:16px 12px 18px;min-height:92px;text-align:center}
-#transfers .catalog-route-link h3{margin:0;color:#f8e9d1;font:700 clamp(1.12rem,1.7vw,1.55rem)/1.18 Georgia,serif}
-#transfers .catalog-route-link .catalog-route-extra{margin:4px 0 0;color:#d8bb88;font-size:.8rem}
-#transfers .catalog-route-link .catalog-route-cta{color:#e8c17a;font-size:.78rem}
-@media(max-width:740px){#transfers .catalog-route-image img{aspect-ratio:4/4.2}#transfers .catalog-route-price{top:10px;right:8px;padding:7px 10px;font-size:clamp(1.2rem,4.2vw,1.7rem)}#transfers .catalog-route-link .card-content{padding:12px 7px;min-height:80px}}
-@media(max-width:530px){#transfers .routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#transfers .catalog-route-link{border-radius:13px}#transfers .catalog-route-price{font-size:clamp(1.12rem,4.5vw,1.5rem)}#transfers .catalog-route-link h3{font-size:1rem}}
-@media(max-width:350px){#transfers .routes{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){#transfers .catalog-route-link,#transfers .catalog-route-image img{transition:none}}
+:is(#transfers,#extras) .routes{align-items:stretch;gap:14px}
+:is(#transfers,#extras) .catalog-route-link{display:block;position:relative;isolation:isolate;min-width:0;border:1px solid #c39951;border-radius:20px;overflow:hidden;background:#15110f;box-shadow:0 12px 30px #0003;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+:is(#transfers,#extras) .catalog-route-link:hover{transform:translateY(-4px);border-color:#f3cf86;box-shadow:0 16px 36px #0008}
+:is(#transfers,#extras) .catalog-route-link:focus-visible{outline:3px solid #f3cf86;outline-offset:4px}
+:is(#transfers,#extras) .catalog-route-image{position:relative;overflow:hidden;background:#24201b}
+:is(#transfers,#extras) .catalog-route-image img{width:100%;height:auto;aspect-ratio:4/4.3;object-fit:cover;object-position:center;transition:transform .25s ease}
+:is(#transfers,#extras) .catalog-route-link:hover img{transform:scale(1.04)}
+:is(#transfers,#extras) .catalog-route-price{position:absolute;z-index:1;top:14px;right:12px;display:inline-block;margin:0;padding:9px 14px;border:1px solid #eac47d;border-radius:14px;background:linear-gradient(140deg,#3b2810f5,#12100dec);color:#fff2d2;font:700 clamp(1.45rem,2.3vw,2.15rem)/1.15 Georgia,serif;white-space:nowrap;text-shadow:0 2px 4px #000a;box-shadow:0 4px 14px #0009}
+:is(#transfers,#extras) .catalog-route-image::after{content:"";position:absolute;inset:auto 0 0;height:18%;background:linear-gradient(transparent,#100d0bc9);pointer-events:none}
+:is(#transfers,#extras) .catalog-route-link .card-content{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:16px 12px 18px;min-height:92px;text-align:center}
+:is(#transfers,#extras) .catalog-route-link h3{margin:0;color:#f8e9d1;font:700 clamp(1.12rem,1.7vw,1.55rem)/1.18 Georgia,serif}
+:is(#transfers,#extras) .catalog-route-link .catalog-route-extra{margin:4px 0 0;color:#d8bb88;font-size:.8rem}
+:is(#transfers,#extras) .catalog-route-link .catalog-route-cta{color:#e8c17a;font-size:.78rem}
+@media(max-width:740px){:is(#transfers,#extras) .catalog-route-image img{aspect-ratio:4/4.2}:is(#transfers,#extras) .catalog-route-price{top:10px;right:8px;padding:7px 10px;font-size:clamp(1.2rem,4.2vw,1.7rem)}:is(#transfers,#extras) .catalog-route-link .card-content{padding:12px 7px;min-height:80px}}
+@media(max-width:530px){:is(#transfers,#extras) .routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}:is(#transfers,#extras) .catalog-route-link{border-radius:13px}:is(#transfers,#extras) .catalog-route-price{font-size:clamp(1.12rem,4.5vw,1.5rem)}:is(#transfers,#extras) .catalog-route-link h3{font-size:1rem}}
+@media(max-width:350px){:is(#transfers,#extras) .routes{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){:is(#transfers,#extras) .catalog-route-link,:is(#transfers,#extras) .catalog-route-image img{transition:none}}
 
 /* Route card text is an overlay on its photograph, never a separate footer. */
-#transfers .catalog-route-link{position:relative;isolation:isolate;min-height:0}
-#transfers .catalog-route-image{position:relative;z-index:0}
-#transfers .catalog-route-image::after{height:48%;background:linear-gradient(transparent,#0b0908e8)}
-#transfers .catalog-route-link .card-content{position:absolute;z-index:2;left:0;right:0;bottom:0;min-height:0;padding:18px 12px 17px;background:transparent;pointer-events:none}
-#transfers .catalog-route-link .card-content h3{color:#fff2db;text-shadow:0 2px 10px #000}
-#transfers .catalog-route-link .catalog-route-cta{color:#ffd891;text-shadow:0 2px 7px #000}
-@media(max-width:530px){#transfers .catalog-route-link .card-content{padding:12px 7px}}
+:is(#transfers,#extras) .catalog-route-link{position:relative;isolation:isolate;min-height:0}
+:is(#transfers,#extras) .catalog-route-image{position:relative;z-index:0}
+:is(#transfers,#extras) .catalog-route-image::after{height:48%;background:linear-gradient(transparent,#0b0908e8)}
+:is(#transfers,#extras) .catalog-route-link .card-content{position:absolute;z-index:2;left:0;right:0;bottom:0;min-height:0;padding:18px 12px 17px;background:transparent;pointer-events:none}
+:is(#transfers,#extras) .catalog-route-link .card-content h3{color:#fff2db;text-shadow:0 2px 10px #000}
+:is(#transfers,#extras) .catalog-route-link .catalog-route-cta{color:#ffd891;text-shadow:0 2px 7px #000}
+@media(max-width:530px){:is(#transfers,#extras) .catalog-route-link .card-content{padding:12px 7px}}
 
 /* PRIVATE DRIVE: partner block follows the featured directions visual language. */
 #partners{padding-top:3.5rem;padding-bottom:3.5rem}
@@ -221,8 +221,8 @@
 @media (min-width: 741px) {
   .hero.hero-lux.hero-night { min-height: 0; margin-block: 12px; }
   .hero.hero-lux.hero-night .hero-night-layout {
-    min-height: clamp(350px, 51svh, 408px);
-    padding-block: clamp(9px, 1.45vh, 14px);
+    min-height: clamp(326px, 48svh, 385px);
+    padding-block: clamp(8px, 1.25vh, 12px);
     row-gap: 7px;
   }
   .hero.hero-lux.hero-night .hero-night-intro h1 {
@@ -252,16 +252,36 @@
  .pd-trip-row #transfers{min-width:0;margin:0;padding:0;background:none;border:0}
  .pd-trip-row #transfers > .wrap{width:100%;max-width:none;margin:0}
  .pd-trip-row #transfers .catalog-heading{font-size:clamp(1.15rem,2.15vw,1.7rem);margin-bottom:10px;padding:5px 8px;line-height:1.15}
- .pd-trip-row #transfers .routes{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.8vw,10px)}
- .pd-trip-row #transfers .catalog-route-link{border-radius:11px}
- .pd-trip-row #transfers .catalog-route-image img{aspect-ratio:4/4.35;display:block}
- .pd-trip-row #transfers .catalog-route-price{
+ :is(.pd-trip-row #transfers,#extras) .routes{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.8vw,10px)}
+ :is(.pd-trip-row #transfers,#extras) .catalog-route-link{border-radius:11px}
+ :is(.pd-trip-row #transfers,#extras) .catalog-route-image img{aspect-ratio:4/4.35;display:block}
+ :is(.pd-trip-row #transfers,#extras) .catalog-route-price{
   top:7px;right:6px;padding:4px 6px;border-radius:7px;
   font-size:clamp(.8rem,1.4vw,1.13rem);
  }
- .pd-trip-row #transfers .card-content{padding:9px 5px 7px;gap:3px}
- .pd-trip-row #transfers .catalog-route-link h3{font-size:clamp(.8rem,1.3vw,1.03rem)}
- .pd-trip-row #transfers .catalog-route-cta{font-size:.67rem}
+ :is(.pd-trip-row #transfers,#extras) .card-content{padding:9px 5px 7px;gap:3px}
+ :is(.pd-trip-row #transfers,#extras) .catalog-route-link h3{font-size:clamp(.8rem,1.3vw,1.03rem)}
+ :is(.pd-trip-row #transfers,#extras) .catalog-route-cta{font-size:.67rem}
+}
+</style>
+<style id="pd-home-service-compact">
+#extras {padding-block:clamp(16px,2.4vw,27px)}
+#extras h2 {margin:0 0 10px;font:700 clamp(1.05rem,2vw,1.42rem)/1.2 Georgia,serif}
+#extras h2 a {color:#f5dcad;text-decoration:none}
+#extras h2 a:hover,#extras h2 a:focus-visible {text-decoration:underline}
+#extras .catalog-route-image img {display:block}
+#extras .catalog-route-price {max-width:calc(100% - 14px);font-size:clamp(.72rem,1.65vw,1.04rem);padding:4px 6px;border-radius:7px;top:7px;right:6px}
+#extras .catalog-route-link h3 {overflow-wrap:anywhere}
+@media(min-width:900px){
+ #extras {width:min(1160px,calc(100% - 24px))}
+ #extras .routes {width:calc((100% - clamp(14px,2.1vw,28px)) * .62)}
+}
+@media(min-width:531px) and (max-width:899px){
+ #extras .routes {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ #extras .catalog-route-link h3 {font-size:clamp(.82rem,1.65vw,1rem)}
+}
+@media(max-width:600px){
+ .hero.hero-lux.hero-night .hero-night-layout {min-height:399px}
 }
 </style>
 </head>
@@ -269,13 +289,13 @@
   <header class="top" id="top">
     <div class="wrap top-inner">
       <a class="brand" href="#top" aria-label="PRIVATE DRIVE — главная"><img src="assets/pd-logo-official.webp" width="52" height="52" alt="Логотип PRIVATE DRIVE"><span>PRIVATE DRIVE</span></a>
-      <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a><a href="#about">О нас</a><a href="#contact">Контакты</a></nav>
+      <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#about">О нас</a><a href="#contact">Контакты</a></nav>
       <div class="header-actions"><a class="pd-lang" href="lt.html" lang="lt" hreflang="lt" aria-label="Lietuviškai">LT</a><a class="button header-tips" href="payments.html?purpose=tips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm13 1h2a2 2 0 0 1 0 4h-2M2 22h19M8 7c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></svg>Чаевые</a></div>
       <details class="mobile-menu">
         <summary aria-label="Открыть меню сайта"><span class="mobile-menu-icon" aria-hidden="true">☰</span> Меню</summary>
         <nav aria-label="Мобильное меню">
           <a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a>
-          <a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a>
+          <a href="directions.html">Направления</a><a href="payments.html">Оплата</a>
           <a href="#about">О нас</a><a href="#contact">Контакты</a>
           <a href="documents.html">Документы</a>
           <a href="order-map.html?mode=preorder">Заказать поездку</a>
@@ -352,35 +372,28 @@
   </div>
 </section>
     </div>
-    <section class="section wrap" id="extras">
-      <h2><a class="catalog-heading" href="services.html"><span>Услуги</span><span class="catalog-heading-motion fly" aria-hidden="true">✈</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-      <div class="home-service-grid">
-<a class="home-service" href="order-map.html?mode=preorder&amp;airport=to"><img src="assets/service-airport.webp" alt="Трансфер в аэропорт" loading="lazy"><span class="home-service-overlay"><strong>Трансфер в аэропорт</strong><small>40 €</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=personal-driver"><img src="assets/service-driver.webp" alt="Персональный водитель" loading="lazy"><span class="home-service-overlay"><strong>Персональный водитель</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="roadside.html"><img src="assets/roadside/showcase.webp" alt="" width="960" height="640" loading="lazy" decoding="async"><span class="home-service-overlay"><strong>Автопомощь</strong><span aria-hidden="true">↗</span></span></a>
-<a class="home-service home-service-flowers" href="order-map.html?mode=preorder&amp;service=flowers"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Цветы к поездке" loading="lazy" decoding="async" onerror="this.style.opacity='0'"><span class="home-service-overlay"><strong>Цветы к поездке</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=parcel"><img src="assets/service-parcel.webp" alt="Доставка посылок" loading="lazy"><span class="home-service-overlay"><strong>Доставка посылок</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-</div>
-      <a class="catalog-more" href="services.html">Все услуги →</a>
+    <section class="section wrap" id="extras" aria-labelledby="home-services-title">
+      <h2 id="home-services-title"><a href="services.html">Услуги</a></h2>
+      <div class="grid routes">
+        <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=personal-driver">
+          <div class="catalog-route-image"><img src="assets/service-driver.webp" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">30 € / час</strong></div>
+          <div class="card-content"><h3>Персональный водитель</h3></div>
+        </a>
+        <a class="card catalog-route-link" href="roadside.html">
+          <div class="catalog-route-image"><img src="assets/roadside/showcase.webp" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
+          <div class="card-content"><h3>Автопомощь</h3></div>
+        </a>
+        <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=flowers">
+          <div class="catalog-route-image"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
+          <div class="card-content"><h3>Цветы к поездке</h3></div>
+        </a>
+        <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;service=parcel">
+          <div class="catalog-route-image"><img src="assets/service-parcel.webp" width="360" height="392" alt="" loading="lazy" decoding="async"><strong class="catalog-route-price">По запросу</strong></div>
+          <div class="card-content"><h3>Доставка посылок</h3></div>
+        </a>
+      </div>
     </section>
 
-<section id="partners" class="section wrap">
-      <h2><a class="catalog-heading partner-section-title" href="friends.html" aria-label="Открыть страницу Наши друзья"><span>Наши друзья</span><span class="catalog-heading-motion" aria-hidden="true">🤝 ↗</span></a></h2>
-      <div class="partner-photo-grid">
-      <div class="partner-feature partner-separated">
-        <h3 class="partner-card-heading">Work.www | IT-разработка</h3>
-        <div class="partner-tech-icon partner-avatar" aria-label="Фото профиля AI Fast Work"><img src="assets/ai-fast-work-portrait.webp" width="112" height="112" loading="lazy" alt="Синий робот — аватар AI Fast Work"></div>
-        <div class="partner-info"><p>Сайты и веб-сервисы, приложения, боты для заявок, записи и продаж. · +370 660 21552</p></div>
-        <div class="partner-links"><a class="button outline" href="https://t.me/ai_fast_work" target="_blank" rel="noopener noreferrer" aria-label="Telegram @ai_fast_work">Telegram</a><a class="button outline" href="https://www.instagram.com/ai_fast_work/" target="_blank" rel="noopener noreferrer">Instagram</a></div>
-      </div>
-      <div class="partner-feature partner-florist partner-separated">
-        <h3 class="partner-card-heading">Liana Flowers | Цветы и букеты</h3>
-        <div class="partner-tech-icon partner-avatar" aria-label="Иллюстрация для Liana Flowers"><img src="assets/liana-flowers-bouquet.webp" width="112" height="112" loading="lazy" alt="Светлый букет роз и эвкалипта — иллюстрация"></div>
-        <div class="partner-info"><p>Букеты и цветы для особых случаев. Geležinkelio g. 6, Vilnius · +370 648 23574</p></div>
-        <a class="button outline" href="https://www.instagram.com/liana_florist_vilnius/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
-      </div>
-      </div>
-    </section>
     <section id="about" class="shaded pd-quick-order" aria-labelledby="quick-order-title">
       <div class="wrap pd-quick-order-inner">
         <div><h2 id="quick-order-title">Заказ поездки</h2><p>Укажи маршрут и дату.</p></div>
@@ -411,7 +424,7 @@
   <footer id="documents" class="home-footer"><div class="wrap footer-columns">
     <div><a href="#top" class="brand"><img src="assets/pd-logo-official.webp" width="52" height="52" alt=""><span>PRIVATE DRIVE</span></a><p class="small-print">Трансферы · Поездки · Сопровождение</p></div>
     <div><h3><a class="footer-heading-link" href="#contact">Контакты</a></h3><a href="https://t.me/PrivateDraive"Telegram: @PrivateDraive</a><a href="mailto:eurobaltictransfer@gmail.com">eurobaltictransfer@gmail.com</a></div>
-    <div><h3>Полезные ссылки</h3><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a><a href="documents.html">Документы</a><a href="privacy.html">Конфиденциальность</a><a href="terms.html">Условия поездок и возвратов</a><a href="pilot-privacy.html">Данные пилотов</a></div>
+    <div><h3>Полезные ссылки</h3><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="documents.html">Документы</a><a href="privacy.html">Конфиденциальность</a><a href="terms.html">Условия поездок и возвратов</a><a href="pilot-privacy.html">Данные пилотов</a></div>
     <div><h3>Связаться с нами</h3>
       <div class="footer-contact-buttons">
         <a class="button outline" href="https://t.me/PrivateDraive" aria-label="Написать PRIVATE DRIVE в Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14 22 3"/></svg> Telegram</a>

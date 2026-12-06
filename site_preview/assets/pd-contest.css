@@ -52,3 +52,11 @@
 @media(min-width:741px){
  .hero.hero-night .pd-contest-on-car{position:relative;top:-14px}
 }
+.hero.hero-night .pd-contest-on-car p{
+  padding:8px 11px;
+  color:#fff6e6;
+  background:rgba(13,11,9,.93);
+  font-size:clamp(.81rem,1.35vw,.92rem);
+  font-weight:650;
+  line-height:1.35;
+}

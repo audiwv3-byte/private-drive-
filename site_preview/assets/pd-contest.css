@@ -22,3 +22,24 @@
 .hero.hero-night .pd-contest-on-car p{padding:7px 10px}
 .pd-contest-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:740px){.hero.hero-night .pd-contest-on-car{max-width:195px}}
+
+.hero.hero-night .pd-hero-book-light{
+  position:relative; isolation:isolate; display:inline-flex; align-items:center;
+  gap:clamp(8px,1.3vw,15px); min-height:48px; max-width:100%;
+  padding:5px 6px 5px clamp(12px,1.4vw,18px); border:1px solid #6b8491;
+  border-radius:999px; background:#12171c; color:#f9f0e2; line-height:1.2;
+  box-shadow:0 6px 16px #02050799; font-size:clamp(.83rem,1.35vw,.96rem);
+}
+.hero.hero-night .pd-hero-book-light::before,
+.hero.hero-night .pd-hero-book-light::after{
+  position:absolute; content:""; pointer-events:none; height:1px; border-radius:2px;
+  inset-inline:12% 21%; background:linear-gradient(90deg,transparent,#a9ddf6,transparent);
+}
+.hero.hero-night .pd-hero-book-light::before{top:0}
+.hero.hero-night .pd-hero-book-light::after{bottom:0;opacity:.55}
+.hero.hero-night .pd-hero-book-arrow{
+  display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;
+  border:1px solid #88caea;background:#1e303b;color:#d9f4ff
+}
+.hero.hero-night .pd-hero-book-light:hover{border-color:#a6e2ff;background:#17232b;color:#fff4df}
+.hero.hero-night .pd-hero-book-light:focus-visible{outline:2px solid #cceeff;outline-offset:3px}

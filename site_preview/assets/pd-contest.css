@@ -3,3 +3,19 @@
 .pd-contest h2{color:#f5cf80;font:700 clamp(1.05rem,3vw,1.51rem)/1.2 Georgia,serif;margin:0 0 .28rem}
 .pd-contest p{margin:0;color:#e7d9c3;font:500 clamp(.82rem,2.4vw,.97rem)/1.4 system-ui}
 .pd-contest svg{display:block;width:100%;height:auto;max-height:88px}
+
+.hero.hero-night .pd-hero-bottom{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:clamp(10px,2.4vw,25px)}
+.hero.hero-night .pd-hero-book{min-height:44px;text-align:center;justify-content:center}
+.hero.hero-night .pd-contest-on-car{grid-column:2;grid-row:2;justify-self:end;align-self:center;width:min(100%,290px);margin:0;gap:8px;grid-template-columns:minmax(0,1fr) clamp(36px,6vw,66px);background:rgba(22,16,10,.63)}
+@media(max-width:740px){
+ .hero.hero-night .pd-hero-bottom{grid-template-columns:1fr;gap:7px}
+ .hero.hero-night .pd-hero-book{width:fit-content}
+ .hero.hero-night .pd-contest-on-car{grid-template-columns:minmax(0,1fr) 36px;width:min(100%,215px);padding:8px 9px}
+}
+@media(min-width:741px){.hero.hero-night .pd-hero-bottom #pd-ride-amenities{justify-self:end}}
+
+.hero.hero-night .pd-contest-on-car{display:block;padding:0;max-width:260px;overflow:hidden}
+.hero.hero-night .pd-contest-on-car img{display:block;width:100%;height:auto;opacity:.82}
+.hero.hero-night .pd-contest-on-car p{padding:7px 10px}
+.pd-contest-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:740px){.hero.hero-night .pd-contest-on-car{max-width:195px}}

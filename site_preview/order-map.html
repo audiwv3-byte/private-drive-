@@ -325,7 +325,7 @@ syncTemperature();
 const preorder=params.get('mode')==='preorder';
 let airportDirection=['to','from'].includes(params.get('airport'))?params.get('airport'):null;
 const airportLabel='Аэропорт Вильнюса (VNO)';
-const airportBaseFare=30, meetSignFee=15;
+const airportBaseFare=40, meetSignFee=15;
 let airportSign=null,airportFare=null;
 const airportMeeting=()=>airportDirection==='from'&&Boolean(airportSign?.checked);
 function syncAirportFare(){
@@ -333,7 +333,7 @@ function syncAirportFare(){
  airportSign.parentElement.hidden=airportDirection!=='from';
  airportSign.disabled=airportDirection!=='from';
  if(airportSign.disabled) airportSign.checked=false;
- airportFare.textContent=airportMeeting()?'Трансфер: 30 € + встреча с табличкой: 15 €. Итого: 45 €.':'Стоимость трансфера: 30 €.';
+ airportFare.textContent=airportMeeting()?`Трансфер: ${airportBaseFare} € + встреча с табличкой: ${meetSignFee} €. Итого: ${airportBaseFare+meetSignFee} €.`:`Стоимость трансфера: ${airportBaseFare} €.`;
 }
 function updateAirportDirection(){
  const fromAirport=airportDirection==='from';
@@ -387,8 +387,8 @@ if(airportDirection){
  $('from').value=airportDirection==='to'?vilnius:airportLabel;
  $('to').value=airportDirection==='to'?airportLabel:vilnius;
  updateAirportDirection();
- document.querySelector('h1').textContent='Трансфер · 30 €';
- document.querySelector('.booking-intro').textContent='Трансфер аэропорт ↔ Вильнюс · 30 €. Уточни адрес подачи и выбери дату и время.';
+ document.querySelector('h1').textContent=`Трансфер · ${airportBaseFare} €`;
+ document.querySelector('.booking-intro').textContent=`Трансфер аэропорт ↔ Вильнюс · ${airportBaseFare} €. Уточни адрес подачи и выбери дату и время.`;
  airportFare=document.createElement('p');
  airportFare.className='note route-context';
  airportFare.setAttribute('aria-live','polite');

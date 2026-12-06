@@ -1,425 +1,63 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#100e0c">
-  <meta name="description" content="PRIVATE DRIVE — личный водитель на Toyota RAV4, такси в Вильнюсе и трансферы по Литве и Европе.">
-  <title>PRIVATE DRIVE — Личный водитель и трансферы</title>
-  <link rel="icon" href="assets/pd-logo-official.webp" type="image/webp">
-  <link rel="stylesheet" href="assets/corporate.css">
-<link rel="stylesheet" href="/assets/site-analytics.css"><style>
-/* PRIVATE DRIVE approved photo-price route cards; scoped to this page only. */
-#transfers .routes{align-items:stretch;gap:14px}
-#transfers .catalog-route-link{display:block;position:relative;isolation:isolate;min-width:0;border:1px solid #c39951;border-radius:20px;overflow:hidden;background:#15110f;box-shadow:0 12px 30px #0003;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-#transfers .catalog-route-link:hover{transform:translateY(-4px);border-color:#f3cf86;box-shadow:0 16px 36px #0008}
-#transfers .catalog-route-link:focus-visible{outline:3px solid #f3cf86;outline-offset:4px}
-#transfers .catalog-route-image{position:relative;overflow:hidden;background:#24201b}
-#transfers .catalog-route-image img{width:100%;height:auto;aspect-ratio:4/4.3;object-fit:cover;object-position:center;transition:transform .25s ease}
-#transfers .catalog-route-link:hover img{transform:scale(1.04)}
-#transfers .catalog-route-price{position:absolute;z-index:1;top:14px;right:12px;display:inline-block;margin:0;padding:9px 14px;border:1px solid #eac47d;border-radius:14px;background:linear-gradient(140deg,#3b2810f5,#12100dec);color:#fff2d2;font:700 clamp(1.45rem,2.3vw,2.15rem)/1.15 Georgia,serif;white-space:nowrap;text-shadow:0 2px 4px #000a;box-shadow:0 4px 14px #0009}
-#transfers .catalog-route-image::after{content:"";position:absolute;inset:auto 0 0;height:18%;background:linear-gradient(transparent,#100d0bc9);pointer-events:none}
-#transfers .catalog-route-link .card-content{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:16px 12px 18px;min-height:92px;text-align:center}
-#transfers .catalog-route-link h3{margin:0;color:#f8e9d1;font:700 clamp(1.12rem,1.7vw,1.55rem)/1.18 Georgia,serif}
-#transfers .catalog-route-link .catalog-route-extra{margin:4px 0 0;color:#d8bb88;font-size:.8rem}
-#transfers .catalog-route-link .catalog-route-cta{color:#e8c17a;font-size:.78rem}
-@media(max-width:740px){#transfers .catalog-route-image img{aspect-ratio:4/4.2}#transfers .catalog-route-price{top:10px;right:8px;padding:7px 10px;font-size:clamp(1.2rem,4.2vw,1.7rem)}#transfers .catalog-route-link .card-content{padding:12px 7px;min-height:80px}}
-@media(max-width:530px){#transfers .routes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#transfers .catalog-route-link{border-radius:13px}#transfers .catalog-route-price{font-size:clamp(1.12rem,4.5vw,1.5rem)}#transfers .catalog-route-link h3{font-size:1rem}}
-@media(max-width:350px){#transfers .routes{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){#transfers .catalog-route-link,#transfers .catalog-route-image img{transition:none}}
-
-/* Route card text is an overlay on its photograph, never a separate footer. */
-#transfers .catalog-route-link{position:relative;isolation:isolate;min-height:0}
-#transfers .catalog-route-image{position:relative;z-index:0}
-#transfers .catalog-route-image::after{height:48%;background:linear-gradient(transparent,#0b0908e8)}
-#transfers .catalog-route-link .card-content{position:absolute;z-index:2;left:0;right:0;bottom:0;min-height:0;padding:18px 12px 17px;background:transparent;pointer-events:none}
-#transfers .catalog-route-link .card-content h3{color:#fff2db;text-shadow:0 2px 10px #000}
-#transfers .catalog-route-link .catalog-route-cta{color:#ffd891;text-shadow:0 2px 7px #000}
-@media(max-width:530px){#transfers .catalog-route-link .card-content{padding:12px 7px}}
-
-/* PRIVATE DRIVE: partner block follows the featured directions visual language. */
-#partners{padding-top:3.5rem;padding-bottom:3.5rem}
-#partners .partner-section-title{display:inline-flex;align-items:center;gap:.75rem;width:max-content;max-width:100%;padding:.32rem .7rem;border:1px solid #ad874c;border-radius:12px;color:var(--gold);background:#17110e;font:inherit}
-#partners .partner-feature{border:1px solid #ad874c;border-radius:14px;background:linear-gradient(145deg,#17110e,#100e0c);box-shadow:0 10px 25px #0003;max-width:100%}
-#partners .partner-info h3{color:#f6dfb7;font-family:Georgia,serif}
-#partners .partner-feature .button{border-color:#ad874c;color:#f7d997}
-@media(max-width:740px){#partners{padding-top:2.4rem;padding-bottom:2.4rem}#partners .partner-feature{gap:16px;padding:18px}#partners .partner-section-title{font-size:clamp(1.2rem,6vw,1.8rem)}}
-
-#partners a.partner-section-title{text-decoration:none;transition:border-color .2s,background .2s}#partners a.partner-section-title:hover,#partners a.partner-section-title:focus-visible{border-color:#f3d28e;background:#291f12}
-
-#partners .partner-feature+.partner-feature{margin-top:18px}
-#partners .partner-florist-icon{background:#0e2520;border:1px solid #1c8c67}
-/* Contacts and payment information aligned in two responsive columns */
-#contact .contact-payment-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:clamp(24px,4vw,60px);align-items:start}
-#contact .contact-main{min-width:0}
-#contact .contact-lead{margin:0 0 18px;color:var(--muted);max-width:540px}
-#contact h2{margin-bottom:18px}
-#contact .catalog-heading{width:max-content;max-width:100%}
-#contact .contact-payments{border:1px solid #ad874c;background:linear-gradient(135deg,#211b14,#120f0e);border-radius:16px;padding:24px;min-width:0}
-#contact .contact-payments h3{color:#f2d7a1;font-size:clamp(1.25rem,2vw,1.55rem);margin-bottom:12px}
-#contact .contact-payments p{line-height:1.6}
-#contact .contact-payment-note{font-size:.82rem;margin:12px 0 16px}
-#contact .contact-payments .button{max-width:100%}
-.footer-heading-link{color:inherit;text-decoration:none}
-.footer-heading-link:hover,.footer-heading-link:focus-visible{color:var(--gold);text-decoration:underline}
-@media(max-width:740px){#contact .contact-payment-layout{grid-template-columns:1fr;gap:24px}#contact .contact-payments{padding:20px}}
-.partner-avatar{overflow:hidden;padding:0;display:block;background:#101418}
-.partner-avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
-.partner-feature .partner-links{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex:none}
-.partner-feature .partner-links .button{white-space:nowrap;text-align:center}
-@media(max-width:740px){.partner-feature .partner-links{width:100%;flex-direction:row;flex-wrap:wrap}.partner-feature .partner-links .button{flex:1 1 auto}}
-
-/* Partners use the same photographic overlay treatment as primary service cards. */
-#partners .partner-feature,.friends-main .partner-feature{
- position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;
- min-height:320px;padding:20px;border:1px solid #bf8f45;border-radius:19px;overflow:hidden;
- background:#14100e;box-shadow:0 10px 28px #0007;
-}
-#partners .partner-feature::after,.friends-main .partner-feature::after{
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:linear-gradient(0deg,#100c09 0%,#100c09f5 30%,#100c09aa 58%,#100c092b 100%);
-}
-#partners .partner-tech-icon.partner-avatar,.friends-main .partner-tech-icon.partner-avatar{
- position:absolute;inset:0;z-index:-2;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;
- overflow:hidden;background:#15110e;
-}
-#partners .partner-avatar img,.friends-main .partner-avatar img{
- display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%;border-radius:0;
-}
-#partners .partner-info,.friends-main .partner-info{flex:none;position:relative;z-index:1}
-#partners .partner-info h3,.friends-main .partner-info h2{
- font:700 clamp(1.35rem,2vw,1.9rem)/1.18 Georgia,serif;color:#fff2dc;text-shadow:0 2px 8px #000;
- margin:0 0 8px;
-}
-#partners .partner-info p,.friends-main .partner-info p{
- color:#f4e8d1;text-shadow:0 1px 5px #000;margin:9px 0 0;line-height:1.4;
-}
-#partners .partner-role,.friends-main .partner-role{
- display:inline-block;margin:0;padding:4px 10px;border-radius:9px;background:#dcae55ed;color:#1d150a;
- font-size:.75rem;font-weight:750;
-}
-#partners .partner-feature .button,.friends-main .partner-feature .button{
- position:relative;z-index:1;min-height:39px;width:auto;max-width:100%;border-color:#d9b56e;
- background:#201910de;color:#ffe2aa;padding:8px 13px;font-size:.84rem;
-}
-#partners .partner-links,.friends-main .partner-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:13px}
-#partners .partner-feature>a.button,.friends-main .partner-feature>a.button{align-self:flex-start;margin-top:13px}
-#partners .partner-feature+.partner-feature,.friends-main .partner-feature+.partner-feature{margin-top:0}
-#partners .partner-photo-grid,.friends-main .partner-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-#partners .partner-feature:hover,.friends-main .partner-feature:hover{border-color:#f2d18b}
-@media(max-width:740px){
- #partners .partner-photo-grid,.friends-main .partner-photo-grid{grid-template-columns:1fr;gap:14px}
- #partners .partner-feature,.friends-main .partner-feature{min-height:340px;padding:16px}
- #partners .partner-feature .button,.friends-main .partner-feature .button{width:auto;flex:none}
-}
-
-
-/* Compact partner photo tiles, matching the approved service-card proportions. */
-#partners .partner-photo-grid,.friends-main .partner-photo-grid{
- display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,270px));gap:14px;justify-content:start
-}
-#partners .partner-feature,.friends-main .partner-feature{
- width:100%;min-width:0;min-height:330px;height:330px;padding:14px;
- border-radius:17px;display:flex;flex-direction:column;justify-content:flex-end;
-}
-#partners .partner-feature::after,.friends-main .partner-feature::after{
- background:linear-gradient(to top,rgba(7,7,7,.96) 0%,rgba(7,7,7,.83) 22%,rgba(7,7,7,.1) 53%,transparent 72%)
-}
-#partners .partner-avatar img,.friends-main .partner-avatar img{
- object-fit:cover;object-position:center center;filter:none;opacity:1
-}
-#partners .partner-info h3,.friends-main .partner-info h2{
- font:700 1.12rem/1.18 Georgia,serif;margin:0 0 5px;text-shadow:0 2px 5px #000
-}
-#partners .partner-role,.friends-main .partner-role{
- font-size:.65rem;line-height:1.25;padding:4px 7px;border-radius:7px
-}
-#partners .partner-info p,.friends-main .partner-info p{
- font-size:.75rem;line-height:1.33;margin:6px 0 0;
- display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
-}
-#partners .partner-links,.friends-main .partner-links{margin-top:8px;gap:6px}
-#partners .partner-feature .button,.friends-main .partner-feature .button{
- min-height:33px;padding:6px 9px;font-size:.75rem;border-radius:8px
-}
-.friends-main .friend-contact-details{display:none!important}
-@media(max-width:570px){
- #partners .partner-photo-grid,.friends-main .partner-photo-grid{
-   grid-template-columns:repeat(2,minmax(0,1fr));gap:9px
- }
- #partners .partner-feature,.friends-main .partner-feature{
-   min-height:265px;height:300px;padding:9px;border-radius:12px
- }
- #partners .partner-info h3,.friends-main .partner-info h2{font-size:.95rem}
- #partners .partner-info p,.friends-main .partner-info p{font-size:.7rem;-webkit-line-clamp:2}
- #partners .partner-feature .button,.friends-main .partner-feature .button{font-size:.69rem;padding:5px 7px}
-}
-@media(max-width:360px){#partners .partner-photo-grid,.friends-main .partner-photo-grid{grid-template-columns:1fr}#partners .partner-feature,.friends-main .partner-feature{max-width:275px}}
-
-
-/* Photo-first partner tiles: minimal masking, clearer crops, text kept below faces. */
-#partners .partner-photo-grid,.friends-main .partner-photo-grid{grid-template-columns:repeat(auto-fill,minmax(220px,275px));gap:14px}
-#partners .partner-feature,.friends-main .partner-feature{height:338px;min-height:338px;justify-content:flex-end;padding:10px;border-radius:16px}
-#partners .partner-feature::after,.friends-main .partner-feature::after{background:linear-gradient(to top,#080807f7 0%,#080807d9 18%,#08080765 37%,transparent 57%);z-index:0}
-#partners .partner-tech-icon.partner-avatar,.friends-main .partner-tech-icon.partner-avatar{z-index:0}
-#partners .partner-avatar img,.friends-main .partner-avatar img{filter:contrast(1.09) saturate(1.08);image-rendering:auto;object-position:center 28%}
-#partners .partner-info,.friends-main .partner-info,
-#partners .partner-links,.friends-main .partner-links,
-#partners .partner-feature>a.button,.friends-main .partner-feature>a.button{position:relative;z-index:2}
-#partners .partner-info h3,.friends-main .partner-info h2{font-size:1.07rem}
-#partners .partner-info p,.friends-main .partner-info p{font-size:.72rem;-webkit-line-clamp:2}
-#partners .partner-feature .button,.friends-main .partner-feature .button{background:#1b150dc9}
-@media(max-width:570px){
- #partners .partner-photo-grid,.friends-main .partner-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- #partners .partner-feature,.friends-main .partner-feature{height:290px;min-height:290px}
-}
-
-/* Homepage: keep partner names, photos and actions in distinct rows. */
-#partners .partner-feature.partner-separated{height:auto;min-height:0;gap:8px;justify-content:flex-start;align-items:stretch;flex-wrap:nowrap}
-#partners .partner-feature.partner-separated+.partner-feature.partner-separated{margin-top:0}
-#partners .partner-feature.partner-separated::after{content:none}
-#partners .partner-separated .partner-card-heading{font:700 clamp(.88rem,3.8vw,1.08rem)/1.16 Georgia,serif;color:#f5dcad;margin:0;min-height:2.33em;overflow-wrap:anywhere}
-#partners .partner-separated .partner-tech-icon.partner-avatar{position:relative;inset:auto;z-index:auto;width:100%;height:auto;aspect-ratio:4/5;border-radius:8px}
-#partners .partner-separated .partner-avatar img{object-fit:contain;object-position:center;filter:none}
-#partners .partner-separated .partner-info{margin:0}
-#partners .partner-separated .partner-info p{margin:0}
-#partners .partner-separated .partner-links,#partners .partner-separated>a.button{margin-top:auto}
-@media(max-width:360px){#partners .partner-separated .partner-card-heading{min-height:0}}
-</style>
-  <link rel="stylesheet" href="assets/ride-comfort.css">
-  <style id="pd-ride-amenities-style">
-    #pd-ride-amenities { grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; justify-self:center; width:min(100%,760px); padding:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:visible; }
-    #pd-ride-amenities > li { background:none; min-width:0; display:flex; flex-direction:column; padding:2px 3px; gap:5px; color:#fff5e0; line-height:1.15; text-shadow:0 1px 3px #000,0 1px 6px #000,0 0 2px #000; }
-    #pd-ride-amenities > li > img { display:block; flex:none; object-fit:contain; width:min(72px,100%); height:72px; }
-    @media(max-width:600px) {
-      #pd-ride-amenities > li { gap:3px; padding:2px 0; font-size:clamp(.58rem,2.52vw,.73rem); }
-      #pd-ride-amenities > li > img { width:min(60px,100%); height:60px; }
-    }
-  </style>
-  <link rel="alternate" hreflang="lt" href="https://privatedrive.lt/lt.html">
-  <link rel="alternate" hreflang="ru" href="https://privatedrive.lt/">
-<link rel="stylesheet" href="assets/pd-contest.css?v=contest-contrast">
-<style id="pd-booking-half-width">
-.pd-booking-options > .hero-night-booking { border-radius: 20px; }
-@media (min-width: 741px) {
-  .pd-booking-options > .hero-night-booking {
-    box-sizing: border-box;
-    width: clamp(410px, 50vw, 650px);
-    max-width: 100%;
-    padding: clamp(16px, 1.65vw, 24px);
-  }
-  .pd-booking-options .hero-night-booking h2 {
-    font-size: clamp(1.7rem, 2.4vw, 2.15rem);
-    margin-block: 8px 4px;
-  }
-  .pd-booking-options .hero-night-booking-lead { margin-bottom: 6px; }
-  .pd-booking-options .hero-night-choice { min-height: 52px; padding-block: 7px; }
-  .pd-booking-options .hero-night-legal { margin-top: 9px; }
-}
-</style>
-<style id="pd-home-compact-desktop">
-@media (min-width: 741px) {
-  .hero.hero-lux.hero-night { min-height: 0; margin-block: 12px; }
-  .hero.hero-lux.hero-night .hero-night-layout {
-    min-height: clamp(350px, 51svh, 408px);
-    padding-block: clamp(9px, 1.45vh, 14px);
-    row-gap: 7px;
-  }
-  .hero.hero-lux.hero-night .hero-night-intro h1 {
-    font-size: clamp(2.1rem, 3.95vw, 3.5rem);
-  }
-  .hero.hero-lux.hero-night .pd-contest-on-car { max-width: 235px; top: -34px; }
-  .hero.hero-lux.hero-night .pd-hero-bottom > .pd-hero-book { align-self: end; }
-  .hero.hero-lux.hero-night .hero-night-intro .hero-detail { margin-block: 7px; }
-}
-</style>
-<style id="pd-quick-order-compact">
-.pd-quick-order {padding-block:clamp(16px,2.4vw,27px)}
-.pd-quick-order .pd-quick-order-inner{max-width:740px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
-.pd-quick-order h2{margin:0;font-size:clamp(1.4rem,2.35vw,1.9rem)}
-.pd-quick-order p{margin:4px 0 0}
-.pd-quick-order .button{min-height:44px}
-</style>
-<style id="pd-trip-row-layout">
-@media(min-width:900px){
- .pd-trip-row{
-  width:min(1160px,calc(100% - 24px));margin:0 auto;
-  display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);
-  gap:clamp(14px,2.1vw,28px);align-items:start;
- }
- .pd-trip-row > .pd-booking-options{width:100%;margin:0;padding:0}
- .pd-trip-row .pd-booking-options > .hero-night-booking{width:100%;margin:0}
- .pd-trip-row #transfers{min-width:0;margin:0;padding:0;background:none;border:0}
- .pd-trip-row #transfers > .wrap{width:100%;max-width:none;margin:0}
- .pd-trip-row #transfers .catalog-heading{font-size:clamp(1.15rem,2.15vw,1.7rem);margin-bottom:10px;padding:5px 8px;line-height:1.15}
- .pd-trip-row #transfers .routes{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.8vw,10px)}
- .pd-trip-row #transfers .catalog-route-link{border-radius:11px}
- .pd-trip-row #transfers .catalog-route-image img{aspect-ratio:4/4.35;display:block}
- .pd-trip-row #transfers .catalog-route-price{
-  top:7px;right:6px;padding:4px 6px;border-radius:7px;
-  font-size:clamp(.8rem,1.4vw,1.13rem);
- }
- .pd-trip-row #transfers .card-content{padding:9px 5px 7px;gap:3px}
- .pd-trip-row #transfers .catalog-route-link h3{font-size:clamp(.8rem,1.3vw,1.03rem)}
- .pd-trip-row #transfers .catalog-route-cta{font-size:.67rem}
-}
-</style>
-</head>
-<body>
-  <header class="top" id="top">
-    <div class="wrap top-inner">
-      <a class="brand" href="#top" aria-label="PRIVATE DRIVE — главная"><img src="assets/pd-logo-official.webp" width="52" height="52" alt="Логотип PRIVATE DRIVE"><span>PRIVATE DRIVE</span></a>
-      <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a><a href="#about">О нас</a><a href="#contact">Контакты</a></nav>
-      <div class="header-actions"><a class="pd-lang" href="lt.html" lang="lt" hreflang="lt" aria-label="Lietuviškai">LT</a><a class="button header-tips" href="payments.html?purpose=tips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm13 1h2a2 2 0 0 1 0 4h-2M2 22h19M8 7c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></svg>Чаевые</a></div>
-      <details class="mobile-menu">
-        <summary aria-label="Открыть меню сайта"><span class="mobile-menu-icon" aria-hidden="true">☰</span> Меню</summary>
-        <nav aria-label="Мобильное меню">
-          <a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a>
-          <a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a>
-          <a href="#about">О нас</a><a href="#contact">Контакты</a>
-          <a href="documents.html">Документы</a>
-          <a href="order-map.html?mode=preorder">Заказать поездку</a>
-        </nav>
-      </details>
-    </div>
-  </header>
-  <main>
-    <section class="hero hero-lux hero-night" aria-labelledby="hero-title">
-      <img class="hero-lux-photo" src="assets/ride-comfort-car-only.webp" width="1600" height="800" alt="" decoding="async" fetchpriority="high">
-      <div class="hero-lux-shade" aria-hidden="true"></div>
-      <div class="wrap hero-night-layout">
-        <div class="hero-night-intro">
-          <h1 id="hero-title">Ваша поездка —<br><em>наша забота</em></h1>
-          <p class="hero-detail">Комфорт начинается с мелочей.</p>
-        </div>
-<aside class="pd-contest pd-contest-on-car" aria-labelledby="pd-contest-title"><div><img src="assets/pd-contest-photo.webp" alt="Naujametinis konkursas 2027" width="600" height="242"><h2 id="pd-contest-title" class="pd-contest-sr">Новогодний розыгрыш PRIVATE DRIVE</h2><p>Три призовых места. Условия объявим позже.</p></div>
-</aside>
-        <div class="pd-hero-bottom"><a class="button pd-hero-book pd-hero-book-light" href="order-map.html?mode=preorder"><span>Забронировать поездку</span><span class="pd-hero-book-arrow" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
-        <ul id="pd-ride-amenities" class="pd-amenities" aria-label="Что можно попросить в поездке">
-          <li><img src="data:image/webp;base64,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" width="23" height="23" alt="" aria-hidden="true">Вода</li>
-          <li><img src="data:image/webp;base64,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" width="23" height="23" alt="" aria-hidden="true">Конфеты</li>
-          <li><img src="data:image/webp;base64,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" width="23" height="23" alt="" aria-hidden="true">Салфетки</li>
-          <li><img src="data:image/webp;base64,UklGRn4FAABXRUJQVlA4THIFAAAvO8ATEBJKtm3LbRvPf15uynz7k3aK2cSE/qcXuyleCEDkBwQAYiRJjpT339J/YDsLrUGC20aSJM3T75ndTVO5hfmwBAAAy0b6djbvurOGs23b/uFt27Zt27Zt42ybs9o4cBtJkZxlPL4/5N/UKiKcRb4jGw9bsFc4dxNiYjeM+ArkXgIa1kEDM1adHPhOhIJlUAKgCb55H3aJmIkBYBPOGfKvAhtRKEQpK0omgwwKyNcDUoxcRcbkUKzIINaXy8uIbw4eE9ALdIMSuTY2yzqeBalIj2PfDyhIJrGG13L5CEIobqIH2mWBDnoYYOy9b9u29d6hLIz7s/8QitEOFSqA4v0JC0xaB48Ept63DXr04jHS3h4uXAcvfAeAGvWoQvU4oga16zHYfqyoxy+kIWX8wCG8Aoql3+5Bkopvx3oNdc/nMUI5oRYxVQyHzUDRgxlwM0II+9ELIoggPOa5xyZcIBYJbF8ogxmHkIMuNBf88vwIB5sYIUTXAvG+zwU3jEUjAC6WRqspBxNPAXDTDiXbwRefgeIiWWELMJyIc0jZ6O31F8IWYCiDc03ZZePNhEO/vb7CbUaCVxMewWHHXyiRlc0wHSbUwu29368PVOAW3A8AHLz8vMNNYotbQPEu5JmYAANeCu8GMKKO3N/h8rEIb1AGJYAcuvx/wC0FC5wBil8UlMLCfZgwO9swc0ZdwX3IQcZ26AFm6D6wIf6CGoSNAzPqkZRZSEA/qiG5CWrI7d290AgUDzAeUhQYh6yLomEz9OhESWlwcgjYD4DL4hyxVXZiF2VXYlfKfuRaxENwBYwoI/EQJWIIKsnMZmWHhIVPDGBqHPhMiFE9oQP/8B9lr23bNrxG4HuY0f8vJRpSSRjGIMU1cQmYin6osDg65J8PAB74iZ7PT/Si74VuDAADQHMhrHIIDPhFLkMq8QYnwZCiGzqsB+36CE6Dg8SEWEFFASbQBCPQhOEczC+MLo/DVyYw4GuR8xASMDQW4luQgQYYcbA0dv2BnG/BmIAeDGNu7BKzthm/ilyGQvF/QXyDRKOs4/h5uFlVOrhgDLqhxSpFqZ+GKpIMfWKwBQH4DoB/Klf8NvHvmr/mJ+5Cubp4IBSgDQbsPMHIGsyCGTVl3IaQhCEM1hUT4DkAMKjRNaNznueORsivKBP1MOIA42QVZsM8MvehQjKGoURaFXPAO/Shd9gKDAaMy0wkoBIozgUWWYc5GxrDPIfgh9YNNyBFceUz+eaBAyEiekf4tm0Iw2Fg+C2OmUEY/gDDLdhnE5rgNQQq9sMIAD00O1Zls5PR8QAYNtmBk9zxYcJjm0veoMQrh4UQrMJnVEM1Ye/X30FNiEUvOhGeBRc8BIa3gUfm7ZPM7x4cLOCDTwDY//bzC7WcG152Trgm1MAKN4DhC/O74TuI2bVJZpZdFl4B4NDl5wdugSP+Qg95NA6OwTwjIm+AWRuayasmYOARAC6f+0dsgQI6fIcndsGAGiTmLbB+Qi1ENSEcdk5ow0gIYMksH9PjcQ5SgkRDFCLktNFxHSi2Yg20aEVewNSQXRARGEGMlbEqJ0FZAiV4CTLP8+sFG+SgEgB3T2JkLQShHAC9+IGvH/jygW+PB77vCzbGIxLC0IkeXMAAujEq8MCNZd/3BT9/tizLsu/Lgt/oA0AXcutP//QQJCl4D+10DVjvfZrwLrDEOqAYwjAGMSOewyN9BLgh6PEXo23E1osX2KIE8zD3+cQczMas4yjMWYMo2OEbQIcay0+Qs4SF0vX6aMZxxPzx+TzC5mPBMj4hhfBy90C/+K+IPCiBQYetRYy8TzpEHOkw4DC4eSchCSphxnlC8l4kEo24B/u8m3PoiIlxyL8Xlg==" width="23" height="23" alt="" aria-hidden="true">Зарядка</li>
-          <li><img src="data:image/webp;base64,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" width="23" height="23" alt="" aria-hidden="true">Wi‑Fi</li>
-        </ul>
-        </div>
-      </div>
-    </section>
-    <div class="pd-trip-row">
-    <section class="wrap pd-booking-options" aria-label="Варианты заказа">
-        <aside class="hero-night-booking" aria-labelledby="booking-title">
-          <p class="eyebrow">PRIVATE DRIVE · ПРЕДВАРИТЕЛЬНЫЙ ЗАКАЗ</p>
-          <h2 id="booking-title">Куда едем?</h2>
-          <p class="hero-night-booking-lead">Выбери тип поездки — карта и поля точного адреса откроются на отдельной странице.</p>
-          <a class="hero-night-choice" href="order-map.html?mode=preorder" aria-label="Открыть предварительный заказ поездки">
-            <span class="hero-night-choice-symbol" aria-hidden="true">↗</span>
-            <span><strong>Такси по Вильнюсу</strong><small>Маршрут, дата и пожелания</small></span>
-          </a>
-          <a class="hero-night-choice" href="order-map.html?mode=preorder&amp;airport=to" aria-label="Заказать поездку в аэропорт Вильнюса или из аэропорта">
-            <span class="hero-night-choice-symbol" aria-hidden="true">✈</span>
-            <span><strong>Трансфер в аэропорт / из аэропорта</strong><small>40 €</small></span>
-          </a>
-          <a class="hero-night-choice" href="order-map.html?mode=preorder&amp;route=kaunas" aria-label="Заказать трансфер Вильнюс — Каунас">
-            <span class="hero-night-choice-symbol" aria-hidden="true">➜</span>
-            <span><strong>Вильнюс → Каунас</strong><small>От 120 € · уточнение адресов</small></span>
-          </a>
-          <a class="button gold hero-night-primary" href="order-map.html?mode=preorder">Открыть карту и заказать <span aria-hidden="true">→</span></a>
-          <p class="hero-night-legal">Заявка без списания средств. Подтверждение поездки — после согласования. <a href="privacy.html">Конфиденциальность</a>.</p>
-        </aside>
-    </section>
-    <section id="transfers" class="section shaded">
-  <div class="wrap">
-    <h2><a href="directions.html" class="catalog-heading"><span>Популярные направления</span><span class="catalog-heading-motion drive" aria-hidden="true">🚙</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-    <div class="grid routes">
-<a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;airport=to" aria-label="Аэропорт Вильнюса, 40 евро — открыть форму заказа">
-            <div class="catalog-route-image"><img src="assets/service-airport.webp" width="360" height="400" alt="Вход и фасад аэропорта Вильнюса" loading="lazy"><strong class="catalog-route-price">40 €</strong></div>
-            <div class="card-content"><h3>Аэропорт Вильнюса</h3><span class="catalog-route-cta">Выбрать поездку →</span></div>
-          </a>
-          <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;route=kaunas" aria-label="Каунас, от 120 евро — открыть форму заказа">
-            <div class="catalog-route-image"><img src="assets/kaunas.webp" width="344" height="400" alt="Каунасский замок" loading="lazy"><strong class="catalog-route-price">От 120 €</strong></div>
-            <div class="card-content"><h3>Каунас</h3><span class="catalog-route-cta">Выбрать поездку →</span></div>
-          </a>
-          <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;route=klaipeda" aria-label="Вильнюс — Клайпеда, 280 евро — открыть форму заказа">
-            <div class="catalog-route-image"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Klaipeda%20old%20town.jpg?width=1200" width="346" height="400" alt="Панорама Клайпеды" loading="lazy"><strong class="catalog-route-price">280 €</strong></div>
-            <div class="card-content"><h3>Клайпеда</h3><span class="catalog-route-cta">Выбрать поездку →</span></div>
-          </a>
-          <a class="card catalog-route-link" href="order-map.html?mode=preorder&amp;route=warsaw" aria-label="Вильнюс — Варшава, 550 евро — открыть форму заказа">
-            <div class="catalog-route-image"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Skyline%20of%20Warsaw%2C%20Poland.jpg?width=1200" width="342" height="400" alt="Панорама Варшавы" loading="lazy"><strong class="catalog-route-price">550 €</strong></div>
-            <div class="card-content"><h3>Варшава</h3><span class="catalog-route-cta">Выбрать поездку →</span></div>
-          </a>
-
-          </div>
-  </div>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="PRIVATE DRIVE: личный водитель, такси в Вильнюсе и трансферы по Литве и Европе."><meta name="theme-color" content="#111923"><title>PRIVATE DRIVE — такси в Вильнюсе и трансферы</title>
+<link rel="canonical" href="https://privatedrive.lt/">
+<link rel="alternate" hreflang="ru" href="https://privatedrive.lt/">
+<link rel="alternate" hreflang="lt" href="https://privatedrive.lt/lt.html">
+<link rel="icon" href="assets/pd-logo-official.webp" type="image/webp">
+<link rel="stylesheet" href="/assets/site-analytics.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151c;color:#f6eddb;font:16px/1.5 system-ui,sans-serif}
+a{color:inherit;text-decoration:none}a:focus-visible{outline:2px solid #f5d490;outline-offset:3px}
+.layout{width:min(1160px,calc(100% - 32px));margin:22px auto 0;display:grid;grid-template-columns:220px minmax(0,1fr);background:#111b26;border:1px solid #594d3d;border-radius:20px;overflow:hidden}
+aside{padding:21px 16px;background:#111720;border-right:1px solid #4d453b;display:flex;flex-direction:column;align-items:stretch}
+.brand{font:700 .88rem Georgia,serif;letter-spacing:.065em;display:flex;align-items:center;gap:8px;color:#edc983;white-space:nowrap;min-height:44px}
+.brand img{border-radius:50%}nav{display:grid;gap:4px;padding-top:13px;border-top:1px solid #423e38;margin-top:16px}
+nav a,.language{min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:5px 7px;border-radius:7px}
+nav a:hover,.language:hover{background:#242d36;color:#f3cd83}nav a b{color:#d8aa67;font-weight:400}
+.language{color:#edcc8f;justify-content:flex-start;margin-top:auto;padding-top:8px}
+main{position:relative;isolation:isolate;min-width:0;padding:16px 18px 22px}
+.photo{margin:0;border:1px solid #79674d;overflow:hidden;border-radius:13px}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:2.72/1;object-fit:cover;object-position:50% 58%}
+.hero-copy{position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:18px;align-items:center;padding:18px 8px 26px}
+.route{position:absolute;pointer-events:none;inset:auto 0 0;width:100%;height:35px;z-index:-1}
+h1{font:700 clamp(1.7rem,3.3vw,3rem)/1.07 Georgia,serif;letter-spacing:-.02em;margin:0;color:#faeed6}
+h1 em{font-style:normal;color:#eccc88}
+.hero-copy p{margin:8px 0 0;color:#e0d1b6}
+.book{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;justify-self:start;min-height:46px;padding:4px 5px 4px 12px;border:1px solid #8abbdb;border-radius:999px;background:#131d27;color:#fff0d4;font:700 clamp(.87rem,1.3vw,1.02rem) Georgia,serif;box-shadow:inset 0 1px 0 #92cce9a8}
+.book b{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:#203440;border:1px solid #8abbdb;color:#d4f1ff}
+.book:hover{background:#263c49}
+.foot{width:min(1160px,calc(100% - 32px));margin:0 auto;display:flex;flex-wrap:wrap;gap:5px 15px;padding:9px 5px;color:#c6b7a0;font-size:.86rem}
+.foot a{min-height:44px;display:inline-flex;align-items:center}.note{align-self:center;color:#a49c93;margin-inline-start:auto}
+@media(max-width:850px){.hero-copy{grid-template-columns:1fr;gap:13px}.photo img{aspect-ratio:2.4/1}}
+@media(max-width:640px){.layout{grid-template-columns:1fr;width:calc(100% - 24px);margin-top:10px}aside{padding:11px 12px 0;border-right:none;border-bottom:1px solid #4d453b;display:grid;grid-template-columns:1fr max-content}nav{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;margin-top:6px;padding-top:4px;gap:0 6px;font-size:.87rem}nav a{gap:4px}.language{grid-row:1;grid-column:2;margin:0}main{padding:12px}.photo img{aspect-ratio:2/1}.hero-copy{padding:15px 3px 22px}.foot{width:calc(100% - 24px)}}
+</style></head>
+<body><div class="layout" id="top">
+<aside><div class="brand"><img src="assets/pd-logo-official.webp" width="38" height="38" alt="">PRIVATE DRIVE</div>
+<nav aria-label="Основное меню">
+<a href="services.html">Услуги <b aria-hidden="true">↗</b></a>
+<a href="directions.html">Направления <b aria-hidden="true">↗</b></a>
+<a href="roadside.html">Автопомощь <b aria-hidden="true">↗</b></a>
+<a href="contacts.html">Контакты <b aria-hidden="true">↗</b></a>
+</nav><a class="language" href="lt.html" lang="lt" aria-label="Lietuviškai">LT</a></aside>
+<main><figure class="photo"><img alt="Автомобиль PRIVATE DRIVE на Кафедральной площади Вильнюса" src="assets/ride-comfort-car-only.webp" width="1600" height="800"></figure>
+<section class="hero-copy" aria-labelledby="welcome-title">
+<div><h1 id="welcome-title">Ваша поездка — <em>наша забота</em></h1><p>Такси в Вильнюсе и трансферы по Литве и Европе.</p></div>
+<a class="book" href="order-map.html?mode=preorder">Забронировать поездку <b aria-hidden="true">→</b></a>
+<svg class="route" width="860" height="35" viewBox="0 0 860 35" aria-hidden="true" focusable="false" fill="none" preserveAspectRatio="none"><path d="M12 26h127c49 0 49-13 100-13h208c43 0 43 12 86 12h315" stroke="#c89d59" stroke-opacity=".62" stroke-dasharray="4 5"/><g fill="#e1b977"><circle cx="12" cy="26" r="3"/><circle cx="247" cy="13" r="3"/><circle cx="848" cy="25" r="3"/></g></svg>
 </section>
-    </div>
-    <section class="section wrap" id="extras">
-      <h2><a class="catalog-heading" href="services.html"><span>Услуги</span><span class="catalog-heading-motion fly" aria-hidden="true">✈</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-      <div class="home-service-grid">
-<a class="home-service" href="order-map.html?mode=preorder&amp;airport=to"><img src="assets/service-airport.webp" alt="Трансфер в аэропорт" loading="lazy"><span class="home-service-overlay"><strong>Трансфер в аэропорт</strong><small>40 €</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=personal-driver"><img src="assets/service-driver.webp" alt="Персональный водитель" loading="lazy"><span class="home-service-overlay"><strong>Персональный водитель</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="roadside.html"><img src="assets/roadside/showcase.webp" alt="" width="960" height="640" loading="lazy" decoding="async"><span class="home-service-overlay"><strong>Автопомощь</strong><span aria-hidden="true">↗</span></span></a>
-<a class="home-service home-service-flowers" href="order-map.html?mode=preorder&amp;service=flowers"><img src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&amp;fit=crop&amp;w=900&amp;q=80" alt="Цветы к поездке" loading="lazy" decoding="async" onerror="this.style.opacity='0'"><span class="home-service-overlay"><strong>Цветы к поездке</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-<a class="home-service" href="order-map.html?mode=preorder&amp;service=parcel"><img src="assets/service-parcel.webp" alt="Доставка посылок" loading="lazy"><span class="home-service-overlay"><strong>Доставка посылок</strong><small>По запросу</small><span aria-hidden="true">↗</span></span></a>
-</div>
-      <a class="catalog-more" href="services.html">Все услуги →</a>
-    </section>
-
-<section id="partners" class="section wrap">
-      <h2><a class="catalog-heading partner-section-title" href="friends.html" aria-label="Открыть страницу Наши друзья"><span>Наши друзья</span><span class="catalog-heading-motion" aria-hidden="true">🤝 ↗</span></a></h2>
-      <div class="partner-photo-grid">
-      <div class="partner-feature partner-separated">
-        <h3 class="partner-card-heading">Work.www | IT-разработка</h3>
-        <div class="partner-tech-icon partner-avatar" aria-label="Фото профиля AI Fast Work"><img src="assets/ai-fast-work-portrait.webp" width="112" height="112" loading="lazy" alt="Синий робот — аватар AI Fast Work"></div>
-        <div class="partner-info"><p>Сайты и веб-сервисы, приложения, боты для заявок, записи и продаж. · +370 660 21552</p></div>
-        <div class="partner-links"><a class="button outline" href="https://t.me/ai_fast_work" target="_blank" rel="noopener noreferrer" aria-label="Telegram @ai_fast_work">Telegram</a><a class="button outline" href="https://www.instagram.com/ai_fast_work/" target="_blank" rel="noopener noreferrer">Instagram</a></div>
-      </div>
-      <div class="partner-feature partner-florist partner-separated">
-        <h3 class="partner-card-heading">Liana Flowers | Цветы и букеты</h3>
-        <div class="partner-tech-icon partner-avatar" aria-label="Иллюстрация для Liana Flowers"><img src="assets/liana-flowers-bouquet.webp" width="112" height="112" loading="lazy" alt="Светлый букет роз и эвкалипта — иллюстрация"></div>
-        <div class="partner-info"><p>Букеты и цветы для особых случаев. Geležinkelio g. 6, Vilnius · +370 648 23574</p></div>
-        <a class="button outline" href="https://www.instagram.com/liana_florist_vilnius/" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
-      </div>
-      </div>
-    </section>
-    <section id="about" class="shaded pd-quick-order" aria-labelledby="quick-order-title">
-      <div class="wrap pd-quick-order-inner">
-        <div><h2 id="quick-order-title">Заказ поездки</h2><p>Укажи маршрут и дату.</p></div>
-        <a class="button gold" href="order-map.html?mode=preorder">Быстрый заказ поездки</a>
-      </div>
-    </section>
-    <section id="contact" class="section wrap">
-  <div class="contact-payment-layout">
-    <div class="contact-main">
-      <h2><a class="catalog-heading" href="https://t.me/PrivateDraive" target="_blank" rel="noopener noreferrer" aria-label="Контакты PRIVATE DRIVE — связаться в Telegram"><span>Контакты</span><span class="catalog-heading-arrow" aria-hidden="true">↗</span></a></h2>
-      <p class="contact-lead">Свяжись с PRIVATE DRIVE для бронирования поездки и уточнения деталей.</p>
-      <div class="actions">
-        <a class="button gold" href="https://t.me/PrivateDraive" target="_blank" rel="noopener noreferrer">Telegram PRIVATE DRIVE</a>
-        <a class="button outline" href="mailto:eurobaltictransfer@gmail.com">Написать на email</a>
-        <a class="button outline" href="https://www.instagram.com/privatedraive/" target="_blank" rel="noopener noreferrer">Instagram</a>
-      </div>
-    </div>
-    <aside class="contact-payments" aria-labelledby="contact-payments-title">
-      <h3 id="contact-payments-title">Способы оплаты</h3>
-      <p>Visa · Mastercard · Apple Pay · Google Pay</p>
-      <p class="contact-payment-note">Оплата после подтверждения заказа. Доступность каждого способа уточняется при оформлении.</p>
-      <a class="button outline" href="payments.html">Платёжная информация →</a>
-    </aside>
-  </div>
-</section>
-  <div class="wrap"><p class="small-print" style="font-size:.72rem;opacity:.82">Фотографии Клайпеды и Варшавы: <a href="https://commons.wikimedia.org/wiki/File:Klaipeda%20old%20town.jpg" target="_blank" rel="noopener noreferrer">Панорама Клайпеды</a> · <a href="https://commons.wikimedia.org/wiki/File:Skyline%20of%20Warsaw%2C%20Poland.jpg" target="_blank" rel="noopener noreferrer">Панорама Варшавы</a>. Авторство и условия использования — на страницах файлов Wikimedia Commons.</p></div>
-</main>
-  <footer id="documents" class="home-footer"><div class="wrap footer-columns">
-    <div><a href="#top" class="brand"><img src="assets/pd-logo-official.webp" width="52" height="52" alt=""><span>PRIVATE DRIVE</span></a><p class="small-print">Трансферы · Поездки · Сопровождение</p></div>
-    <div><h3><a class="footer-heading-link" href="#contact">Контакты</a></h3><a href="https://t.me/PrivateDraive"Telegram: @PrivateDraive</a><a href="mailto:eurobaltictransfer@gmail.com">eurobaltictransfer@gmail.com</a></div>
-    <div><h3>Полезные ссылки</h3><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="#partners">Друзья</a><a href="documents.html">Документы</a><a href="privacy.html">Конфиденциальность</a><a href="terms.html">Условия поездок и возвратов</a><a href="pilot-privacy.html">Данные пилотов</a></div>
-    <div><h3>Связаться с нами</h3>
-      <div class="footer-contact-buttons">
-        <a class="button outline" href="https://t.me/PrivateDraive" aria-label="Написать PRIVATE DRIVE в Telegram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 2 11l7 3 3 7 10-18ZM9 14 22 3"/></svg> Telegram</a>
-        <a class="button outline" href="https://www.instagram.com/privatedraive/" aria-label="Открыть Instagram PRIVATE DRIVE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none"/></svg> Instagram</a>
-        <a class="button outline" href="mailto:eurobaltictransfer@gmail.com" aria-label="Написать PRIVATE DRIVE по электронной почте"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg> Email</a>
-      </div>
-      <p class="small-print">Вильнюс · Литва</p>
-    </div>
-  </div><div class="wrap footer-copyright">© 2026 PRIVATE DRIVE · Вильнюс, Литва</div></footer>
-<script src="/assets/site-analytics.js"></script></body>
-</html>
+</main></div>
+<footer class="foot"><a href="payments.html">Оплата</a><a href="payments.html?purpose=tips">Чаевые</a><a href="friends.html">Друзья</a><a href="privacy.html">Конфиденциальность</a><a href="contest.html">Розыгрыш</a><a href="documents.html">Документы</a><span class="note">© 2026 PRIVATE DRIVE · Вильнюс</span></footer>
+<script>
+(() => {
+ const moved = new Map([
+  ['#contact','contacts.html'], ['#partners','friends.html'], ['#extras','services.html'],
+  ['#transfers','directions.html'], ['#about','order-map.html?mode=preorder'],
+  ['#booking-title','order-map.html?mode=preorder'], ['#quick-order-title','order-map.html?mode=preorder'],
+  ['#documents','documents.html'], ['#pd-contest-title','contest.html']
+ ]);
+ function followLegacy(){const page=moved.get(window.location.hash);if(page)window.location.replace(page);}
+ followLegacy();window.addEventListener('hashchange',followLegacy);
+})();
+</script>
+<script src="/assets/site-analytics.js"></script>
+</body></html>

@@ -192,6 +192,8 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
 </style>
 <link rel="stylesheet" href="/assets/site-analytics.css"><style>.topbar>.pd-map-controls{display:flex;align-items:center;gap:4px;min-width:0}.pd-map-lang{display:flex;gap:2px;background:#15110efa;border:1px solid #80663e;border-radius:12px;padding:2px}.pd-map-lang button{display:inline-flex;align-items:center;gap:3px;justify-content:center;min-height:44px;min-width:43px;padding:3px 4px;border:0;border-radius:7px;color:#ffe0a6;background:transparent;font:700 11px system-ui;cursor:pointer}.pd-map-lang button[aria-pressed=true]{background:#e8c179;color:#241709}.pd-map-lang svg{width:14px;height:10px;display:block;flex:none}.pd-map-lang button:focus-visible{outline:2px solid white;outline-offset:1px}@media(max-width:520px){.topbar>.brand{min-width:0;flex:0 1 auto}.pd-map-controls #sideToggle{min-width:43px;padding:5px}.pd-ml-settings{display:none}.pd-map-lang button{min-width:40px}.route-fields{top:calc(max(8px,env(safe-area-inset-top)) + 53px)}}.pd-map-lang{position:relative;display:block;padding:0}.pd-map-lang summary{list-style:none;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer;color:#ffe0a6;font:700 12px system-ui}.pd-map-lang summary{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px}.pd-map-lang[open] .pd-language-chevron{transform:rotate(180deg)}.pd-language-flag>svg{width:14px;height:10px;display:block}.pd-language-options button{justify-content:flex-start!important;white-space:nowrap;padding:4px 9px!important}.pd-map-lang summary::-webkit-details-marker{display:none}.pd-map-lang summary:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:10px}.pd-language-options{position:absolute;z-index:2;right:0;top:calc(100% + 6px);display:flex;flex-direction:column;gap:2px;min-width:60px;background:#15110efa;border:1px solid #80663e;border-radius:10px;padding:3px;box-shadow:0 6px 18px #0008}.pd-map-lang:not([open]) .pd-language-options{display:none}
 #map .leaflet-bottom.leaflet-right{bottom:calc(6px + env(safe-area-inset-bottom))}#map .leaflet-control-zoom{margin-bottom:61px}#map .leaflet-control-attribution{max-width:min(235px,calc(100vw - 16px));line-height:1.2;text-align:right;white-space:normal}
+#mapTheme{position:fixed;z-index:1048;right:max(8px,env(safe-area-inset-right));bottom:calc(165px + env(safe-area-inset-bottom));min-height:44px;background:#191511f7;padding:7px 10px;box-shadow:0 3px 14px #0007}#mapTheme[hidden]{display:none!important}
+@media(max-height:500px){#mapTheme{bottom:calc(132px + env(safe-area-inset-bottom))}}
 </style></head>
 <body>
 <div id="map" aria-label="Интерактивная карта Вильнюса"><div id="mapFallback" class="map-fallback">Загрузка карты…</div></div>
@@ -205,6 +207,7 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
   <div class="field"><label for="from">Откуда</label><input id="from" name="from" placeholder="Улица, дом" autocomplete="street-address" maxlength="200" required><button class="btn pick" type="button" id="pickFrom" aria-label="Выбрать точку подачи на карте" aria-pressed="false">На карте</button></div>
   <div class="field"><label for="to">Куда</label><input id="to" name="to" placeholder="Улица, дом" maxlength="200" required><button class="btn pick" type="button" id="pickTo" aria-label="Выбрать точку назначения на карте" aria-pressed="false">На карте</button></div>
  </section>
+ <button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button>
  <div id="pointBar" hidden><p id="pointHint" aria-live="polite"></p><button class="btn" type="button" id="confirmPoint" disabled>Подтвердить точку</button><button class="btn" type="button" id="pointAtCenter">Центр карты</button><button class="btn" type="button" id="cancelPoint">Отмена</button></div>
  <section class="pd-sheet" aria-label="Детали заказа">
   <button type="button" id="sheetHandle" aria-controls="sheetBody" aria-expanded="false">Детали и заказ ↑</button>
@@ -230,7 +233,7 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
  </section>
  <aside class="pd-side" id="sideSheet" aria-labelledby="sideTitle" hidden>
   <div class="sideHeader"><h2 id="sideTitle">Настройки поездки</h2><button class="btn" type="button" id="sideClose" aria-label="Закрыть настройки">✕</button></div>
-  <div class="actions"><button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button></div>
+
   <section class="ride-comfort" id="rideComfort" aria-labelledby="rideComfortTitle" tabindex="-1">
    <h2 id="rideComfortTitle">Музыка и температура</h2>
    <p class="note">По желанию. Добавим выбранное в заявку для водителя.</p>

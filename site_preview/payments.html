@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#100e0c">
 <meta name="description" content="PRIVATE DRIVE — способы оплаты трансферов и форма запроса платёжной ссылки.">
 <title>Оплата поездки — PRIVATE DRIVE</title>
-<link rel="icon" href="assets/pd-logo.webp" type="image/webp">
+<link rel="icon" href="assets/pd-map-brand-round.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/corporate.css">
 <style>
 :root{color-scheme:dark}
@@ -15,8 +15,13 @@
 .pay-brand img{width:44px;height:44px;object-fit:contain}
 .pay-menu{display:flex;gap:12px;flex-wrap:wrap}
 .pay-menu a{color:#e9ce9e;text-decoration:none;padding:10px 12px;border:1px solid #745c3c;border-radius:10px}
-.pay-hero{padding:30px 0}
-.pay-kicker{font-size:12px;letter-spacing:.18em;color:#d6b476;font-weight:700}
+main.payment-wrap{padding-top:0}
+.pay-hero{padding:14px 0 16px}
+.pay-hero h1{margin-top:0}
+.pay-stripe{margin-bottom:20px}
+.pay-stripe h2{margin-bottom:6px}
+.pay-stripe p{margin:0}
+@media(max-width:480px){.pay-hero{padding-top:12px}.pay-hero h1{font-size:clamp(1.75rem,8vw,2.4rem)}}
 .pay-hero h1{font:normal clamp(2.3rem,5vw,4.2rem)/1.1 Georgia,serif;color:#f9e9cf;margin:10px 0 14px}
 .pay-hero p{max-width:730px;line-height:1.6}
 .pay-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);gap:24px;align-items:start}
@@ -42,14 +47,17 @@
 </head>
 <body>
 <header class="pay-header payment-wrap" style="padding-top:14px;padding-bottom:14px">
-<a class="pay-brand" href="index.html"><img src="assets/pd-logo.webp" alt=""><span>PRIVATE DRIVE</span></a>
+<a class="pay-brand" href="index.html"><img src="assets/pd-map-brand-round.svg" alt="" width="44" height="44"><span>PRIVATE DRIVE</span></a>
 <nav class="pay-menu" aria-label="Разделы сайта"><a href="index.html">Главная</a><a href="directions.html">Направления</a><a href="order-map.html?mode=preorder">Заказать</a></nav>
 </header>
 <main class="payment-wrap">
  <section class="pay-hero" id="payHero">
-  <p class="pay-kicker">PRIVATE DRIVE · VILNIUS</p>
   <h1>Оплата поездки</h1>
   <p>Здесь можно запросить ссылку на оплату подтверждённого заказа и посмотреть платёжные способы PRIVATE DRIVE. Оплата картой проводится на официальной странице платёжного провайдера.</p>
+ </section>
+ <section class="pay-panel pay-stripe" id="stripeSummary" aria-labelledby="stripe-title">
+  <h2 id="stripe-title">Оплата картой через Stripe</h2>
+  <p>После подтверждения заказа проверь сумму и открой индивидуальную ссылку. Данные карты вводятся только на защищённой странице Stripe.</p>
  </section>
  <div class="pay-layout" id="payLayout">
  <section class="pay-panel" aria-labelledby="pay-form-title">
@@ -90,6 +98,7 @@
  const title=document.getElementById('pay-form-title');
  const bookingField=document.getElementById('booking');
  if(tips){
+  document.getElementById('stripeSummary').hidden=true;
   document.title='Чаевые — PRIVATE DRIVE';
   const hero=document.getElementById('payHero');
   hero.querySelector('h1').textContent='Чаевые';

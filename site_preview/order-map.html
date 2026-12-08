@@ -190,13 +190,13 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
 .map-preview-caption{display:none!important}
 @media(max-height:500px){#sheetBody{max-height:45dvh}.route-fields .field .pick,.route-fields .field input{min-height:38px}}
 </style>
-<link rel="stylesheet" href="/assets/site-analytics.css"></head>
+<link rel="stylesheet" href="/assets/site-analytics.css"><style>.topbar>.pd-map-controls{display:flex;align-items:center;gap:4px;min-width:0}.pd-map-lang{display:flex;gap:2px;background:#15110efa;border:1px solid #80663e;border-radius:12px;padding:2px}.pd-map-lang button{display:inline-flex;align-items:center;gap:3px;justify-content:center;min-height:44px;min-width:43px;padding:3px 4px;border:0;border-radius:7px;color:#ffe0a6;background:transparent;font:700 11px system-ui;cursor:pointer}.pd-map-lang button[aria-pressed=true]{background:#e8c179;color:#241709}.pd-map-lang svg{width:14px;height:10px;display:block;flex:none}.pd-map-lang button:focus-visible{outline:2px solid white;outline-offset:1px}@media(max-width:520px){.topbar>.brand{min-width:0;flex:0 1 auto}.pd-map-controls #sideToggle{min-width:43px;padding:5px}.pd-ml-settings{display:none}.pd-map-lang button{min-width:40px}.route-fields{top:calc(max(8px,env(safe-area-inset-top)) + 53px)}}</style></head>
 <body>
 <div id="map" aria-label="Интерактивная карта Вильнюса"><div id="mapFallback" class="map-fallback">Загрузка карты…</div></div>
 <div class="map-preview-caption" id="mapProvider" hidden>Карта · Mapbox</div>
 <div class="topbar">
  <a class="brand" href="index.html" aria-label="PRIVATE DRIVE — вернуться на сайт"><img src="assets/pd-logo.webp" alt=""><span>PRIVATE DRIVE<small>КАРТА ПОЕЗДКИ</small></span></a>
-  <button type="button" class="btn" id="sideToggle" aria-controls="sideSheet" aria-expanded="false">☰ Настройки</button>
+  <div class="pd-map-controls"><div class="pd-map-lang" role="group" aria-label="Язык страницы"><button type="button" lang="lt" data-map-lang="lt" aria-label="Lietuviškai" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fdb913" d="M0 0h18v4H0z"/><path fill="#006a44" d="M0 4h18v4H0z"/><path fill="#c1272d" d="M0 8h18v4H0z"/></svg>LT</button><button type="button" lang="en" data-map-lang="en" aria-label="English" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#18356e" d="M0 0h18v12H0z"/><path stroke="#fff" stroke-width="2.5" d="m0 0 18 12M18 0 0 12"/><path stroke="#c8102e" d="m0 0 18 12M18 0 0 12"/><path stroke="#fff" stroke-width="4" d="M9 0v12M0 6h18"/><path stroke="#c8102e" stroke-width="2.2" d="M9 0v12M0 6h18"/></svg>EN</button><button type="button" lang="ru" data-map-lang="ru" aria-label="Русский" aria-pressed="true"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fff" d="M0 0h18v4H0z"/><path fill="#2352a7" d="M0 4h18v4H0z"/><path fill="#d52b1e" d="M0 8h18v4H0z"/></svg>RU</button></div><button type="button" class="btn" id="sideToggle" aria-controls="sideSheet" aria-expanded="false" aria-label="Настройки"><span aria-hidden="true">☰</span><span class="pd-ml-settings"> Настройки</span></button></div>
 </div>
 <main><form id="orderForm">
  <section class="route-fields" aria-label="Адреса поездки">
@@ -786,4 +786,50 @@ if(!airportDirection && ['personal-driver','sober-driver'].includes(params.get('
 <script>
 const pdMapAnalyticsButton=document.querySelector(".pd-analytics-settings");
 if(pdMapAnalyticsButton)document.getElementById("analyticsMenuSlot").append(pdMapAnalyticsButton);
-</script></body></html>
+</script><script>(()=>{
+const words={"КАРТА ПОЕЗДКИ":["KELIONĖS ŽEMĖLAPIS","TRIP MAP"],"Заказать поездку — PRIVATE DRIVE":["Užsakyti kelionę — PRIVATE DRIVE","Book a ride — PRIVATE DRIVE"],"PRIVATE DRIVE — вернуться на сайт":["PRIVATE DRIVE — grįžti į svetainę","PRIVATE DRIVE — back to the website"],"Интерактивная карта Вильнюса":["Interaktyvus Vilniaus žemėlapis","Interactive Vilnius map"],"Загрузка карты…":["Įkeliamas žemėlapis…","Loading map…"],"☰ Настройки":["☰ Nustatymai","☰ Settings"],"Адреса поездки":["Kelionės adresai","Trip addresses"],"Откуда":["Iš kur","Pickup"],"Куда":["Į kur","Destination"],"Улица, дом":["Gatvė, namo numeris","Street, house number"],"На карте":["Žemėlapyje","On map"],"Выбрать точку подачи на карте":["Pasirinkti paėmimo vietą žemėlapyje","Select pickup on the map"],"Выбрать точку назначения на карте":["Pasirinkti kelionės tikslą žemėlapyje","Select destination on the map"],"Подтвердить точку":["Patvirtinti vietą","Confirm location"],"Центр карты":["Žemėlapio centras","Map centre"],"Отмена":["Atšaukti","Cancel"],"Детали заказа":["Užsakymo informacija","Booking details"],"Детали и заказ ↑":["Informacija ir užsakymas ↑","Details and booking ↑"],"Свернуть детали ↓":["Suskleisti informaciją ↓","Hide details ↓"],"Карта и заказ поездки":["Žemėlapis ir kelionės užsakymas","Map and ride booking"],"Введи адрес или выбери точку на карте.":["Įveskite adresą arba pasirinkite vietą žemėlapyje.","Enter an address or choose a point on the map."],"Отправка через Telegram.":["Siunčiama per „Telegram“.","Sent via Telegram."],"Поездка подтверждается после согласования.":["Kelionė patvirtinama suderinus užsakymą.","Your ride is confirmed after we agree the details."],"⇅ Поменять адреса":["⇅ Sukeisti adresus","⇅ Swap addresses"],"Поменять адреса местами":["Sukeisti adresus vietomis","Swap the addresses"],"◎ Моё местоположение":["◎ Mano vieta","◎ My location"],"Показать маршрут":["Rodyti maršrutą","Show route"],"Дата поездки (необязательно)":["Kelionės data (nebūtina)","Travel date (optional)"],"Время подачи (необязательно)":["Paėmimo laikas (nebūtinas)","Pickup time (optional)"],"Предварительный заказ":["Išankstinis užsakymas","Advance booking"],"Укажи маршрут, дату и время поездки для предварительного запроса.":["Nurodykite maršrutą, datą ir laiką išankstinei užklausai.","Enter a route, date and time for an advance request."],"Дата поездки *":["Kelionės data *","Travel date *"],"Время подачи *":["Paėmimo laikas *","Pickup time *"],"Проверить адреса":["Patikrinti adresus","Check addresses"],"Уточни оба адреса, затем нажми «Проверить адреса».":["Patikslinkite abu adresus ir spauskite „Patikrinti adresus“.","Enter both exact addresses, then select “Check addresses”."],"Открыть заявку в Telegram":["Atidaryti užklausą „Telegram“","Open request in Telegram"],"Заявка не подтверждается и не отправляется автоматически. Проверь текст в Telegram перед отправкой.":["Užklausa nepatvirtinama ir nesiunčiama automatiškai. Prieš siųsdami patikrinkite tekstą „Telegram“.","The request is not confirmed or sent automatically. Review the text in Telegram before sending."],"Настройки поездки":["Kelionės nustatymai","Ride settings"],"Закрыть настройки":["Uždaryti nustatymus","Close settings"],"Переключить дневной или ночной вид карты":["Keisti dienos ir nakties žemėlapio režimus","Switch between day and night map styles"],"Дневная карта":["Dienos žemėlapis","Day map"],"Ночная карта":["Nakties žemėlapis","Night map"],"Музыка и температура":["Muzika ir temperatūra","Music and temperature"],"По желанию. Добавим выбранное в заявку для водителя.":["Neprivaloma. Pasirinkimus pridėsime prie užklausos vairuotojui.","Optional. We’ll include your choices in the request for the driver."],"Радиостанция":["Radijo stotis","Radio station"],"Без предпочтений":["Be pageidavimų","No preference"],"Другая…":["Kita…","Other…"],"Другая радиостанция":["Kita radijo stotis","Other radio station"],"Название или частота":["Pavadinimas arba dažnis","Name or frequency"],"Трек или исполнитель":["Daina arba atlikėjas","Track or artist"],"Например, Агата Кристи":["Pvz., mėgstama daina","For example, your favourite song"],"Температура в салоне":["Salono temperatūra","Cabin temperature"],"Уменьшить температуру":["Sumažinti temperatūrą","Lower temperature"],"Увеличить температуру":["Padidinti temperatūrą","Raise temperature"],"Не выбрана":["Nepasirinkta","Not selected"],"Сбросить температуру":["Atkurti temperatūrą","Reset temperature"],"Пожелания (необязательно)":["Pageidavimai (nebūtini)","Requests (optional)"],"Багаж, детское кресло, встреча с табличкой…":["Bagažas, vaikiška kėdutė, pasitikimas su lentele…","Luggage, child seat, meet with a sign…"],"Способы оплаты":["Mokėjimo būdai","Payment methods"],"Способы оплаты после подтверждения заказа":["Mokėjimo būdai patvirtinus užsakymą","Payment options after booking confirmation"],"Оплата после подтверждения поездки. Доступные способы уточним при согласовании заказа.":["Mokama patvirtinus kelionę. Galimus mokėjimo būdus suderinsime tvirtindami užsakymą.","Pay after the ride is confirmed. We’ll confirm available payment methods when arranging the booking."],"Перед проверкой адресов прочитай":["Prieš tikrindami adresus perskaitykite","Before checking addresses, read the"],"политику конфиденциальности":["privatumo politiką","privacy policy"],"и":["ir","and"],"условия поездок":["kelionių sąlygas","ride terms"],". При проверке адреса передаются Nominatim, а при построении маршрута координаты передаются Mapbox. При открытии заявки её содержание передаётся в Telegram. Сообщение отправляешь только ты.":[". Tikrinami adresai perduodami „Nominatim“, o maršruto koordinatės – „Mapbox“. Atidarius užklausą, jos turinys perduodamas „Telegram“. Žinutę išsiunčiate tik jūs.",". Address checks send addresses to Nominatim; route calculations send coordinates to Mapbox. Opening the request passes its contents to Telegram. Only you can send the message."],"Сначала введи оба адреса.":["Pirmiausia įveskite abu adresus.","Enter both addresses first."],"Укажи оба адреса.":["Nurodykite abu adresus.","Enter both addresses."],"Укажи откуда и куда.":["Nurodykite paėmimo vietą ir kelionės tikslą.","Enter a pickup and destination."],"Выбери и дату, и время поездки.":["Pasirinkite datą ir laiką.","Choose both a date and a time."],"Выбери будущую дату и время.":["Pasirinkite būsimą datą ir laiką.","Choose a date and time in the future."],"Для предварительного заказа выбери дату и время.":["Išankstiniam užsakymui pasirinkite datą ir laiką.","Choose a date and time to book in advance."],"Карта недоступна, но заявку всё равно можно отправить.":["Žemėlapis nepasiekiamas, tačiau užklausą galima pateikti.","The map is unavailable, but you can still submit a request."],"Карта временно недоступна. Адреса можно ввести вручную и отправить заявку.":["Žemėlapis laikinai nepasiekiamas. Įveskite adresus ranka ir pateikite užklausą.","The map is temporarily unavailable. Enter the addresses manually to submit a request."],"Маршрут показан. Цена уточняется при подтверждении заявки.":["Maršrutas parodytas. Kaina tikslinama patvirtinant užsakymą.","Route displayed. We’ll confirm the price with the booking."],"Ищем адреса…":["Ieškome adresų…","Finding addresses…"],"Открываем Telegram с готовым текстом. Проверь заявку и нажми «Отправить».":["Atidarome „Telegram“ su paruoštu tekstu. Patikrinkite užklausą ir spauskite „Siųsti“.","Opening Telegram with your draft. Review the request and tap “Send”."]};
+Object.assign(words,{'Язык страницы':['Puslapio kalba','Page language'],'Настройки':['Nustatymai','Settings']});
+const bar=document.querySelector('.pd-map-lang'), roots=[...document.querySelectorAll('.topbar,#orderForm,#mapFallback,#map')], supported=['lt','en','ru'], storage='pd_site_language';
+let lang='ru';
+const nodes=new WeakMap(),attrs=new WeakMap();
+function update(cache,key,current,write){
+ let item=cache.get(key);
+ if(!item||item.rendered!==current){item={base:current,rendered:current};cache.set(key,item)}
+ const trimmed=item.base.trim(), pair=words[trimmed];
+ const value=pair&&lang!=='ru'?item.base.replace(trimmed,pair[lang==='lt'?0:1]):item.base;
+ if(value!==current){item.rendered=value;write(value)}
+}
+function draw(){
+ document.documentElement.lang=lang;
+ document.title=lang==='ru'?'Заказать поездку — PRIVATE DRIVE':words['Заказать поездку — PRIVATE DRIVE'][lang==='lt'?0:1];
+ bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapLang===lang)));
+ for(const root of roots){
+  const tree=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=tree.nextNode();n;n=tree.nextNode()){
+   if(n.parentElement.closest('script,style,svg,.pd-map-lang,#analyticsMenuSlot,.leaflet-pane,.leaflet-control'))continue;
+   update(nodes,n,n.nodeValue,v=>{n.nodeValue=v});
+  }
+  for(const el of [root,...root.querySelectorAll('[aria-label],[placeholder]')]){
+   let cache=attrs.get(el);
+   if(!cache){cache=new Map();attrs.set(el,cache)}
+   for(const name of ['aria-label','placeholder'])if(el.hasAttribute(name))update(cache,name,el.getAttribute(name),v=>el.setAttribute(name,v));
+  }
+ }
+}
+function select(next,remember=false){
+ if(!supported.includes(next))return;
+ lang=next;
+ if(remember){
+  try{localStorage.setItem(storage,lang)}catch{}
+  const url=new URL(location.href);url.searchParams.set('lang',lang);
+  try{history.replaceState(history.state,'',url.href)}catch{}
+ }
+ draw();
+}
+bar.addEventListener('click',e=>{const b=e.target.closest('button[data-map-lang]');if(b)select(b.dataset.mapLang,true)});
+let saved=null;try{saved=localStorage.getItem(storage)}catch{}
+const specified=new URL(location.href).searchParams.get('lang');
+select(supported.includes(specified)?specified:supported.includes(saved)?saved:'ru');
+const observer=new MutationObserver(draw);
+for(const root of roots.filter(x=>x.id!=='map'))observer.observe(root,{childList:true,subtree:true,characterData:true});
+})();</script></body></html>

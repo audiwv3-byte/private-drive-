@@ -41,6 +41,10 @@ main.payment-wrap{padding-top:0}
 .pay-note{padding:13px 15px;border-left:3px solid #d6af66;background:#2a2218;color:#e1d3bc;border-radius:0 9px 9px 0;margin-top:18px}
 .pay-foot{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;border-top:1px solid #654d2b;padding:18px 0 32px;font-size:.85rem}
 .pay-foot a{color:#e6c586}
+.pay-badges{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 2px;width:100%}
+.pay-badges li{display:flex;align-items:center;gap:7px;min-height:36px;border:1px solid #806744;background:#211a12;border-radius:10px;padding:5px 10px;color:#ffe7b6;font:700 .88rem/1.2 system-ui}
+.pay-badges .planned{border-style:dashed;color:#dcc8a9}.pay-badges small{font-size:.72rem;font-weight:600}
+.pay-badges svg{width:24px;height:18px;flex:none}
 @media(max-width:760px){.payment-wrap{padding-top:26px}.pay-layout{grid-template-columns:1fr}.pay-panel{padding:20px}}
 
 </style>
@@ -62,7 +66,7 @@ main.payment-wrap{padding-top:0}
  <div class="pay-layout" id="payLayout">
  <section class="pay-panel" aria-labelledby="pay-form-title">
   <h2 id="pay-form-title">Запросить ссылку на оплату</h2>
-  <p id="payIntro">После согласования поездки укажи номер заказа и сумму. Мы подготовим реквизиты или индивидуальную ссылку на оплату.</p>
+  <p id="payIntro">После согласования поездки укажи номер заказа и сумму. Мы пришлём ссылку на оплату подтверждённого заказа.</p>
   <form id="paymentRequest">
     <div class="pay-field"><label for="booking" id="bookingLabel">Номер заказа или маршрут *</label><input id="booking" name="booking" required maxlength="160" placeholder="Например: Вильнюс — Каунас"></div>
     <div class="pay-field"><label for="amount">Сумма, € *</label><input id="amount" name="amount" type="number" min="1" max="10000" step="0.01" inputmode="decimal" placeholder="130.00" required></div>
@@ -78,16 +82,24 @@ main.payment-wrap{padding-top:0}
   <div class="pay-methods">
    <div class="pay-method"><strong>Stripe · Visa / Mastercard</strong><small>Карты предусмотрены для защищённой оплаты через Stripe после выдачи индивидуальной платёжной ссылки.</small></div>
    <div class="pay-method"><strong>Apple Pay · Google Pay</strong><small>Отображаются на странице оплаты при поддержке устройства, браузера и настроек Stripe.</small></div>
-   <div class="pay-method"><strong>Другие способы по согласованию</strong><small>Подтвердим доступность и реквизиты после согласования поездки.</small></div>
+   <div class="pay-method"><strong>Другие способы по согласованию</strong><small>PayPal и криптовалюта пока не подключены.</small></div>
   </div>
-  <p class="pay-note" id="methodsNote">На сайте нет списаний. Не вводи данные карты здесь и не переводи деньги до подтверждения заказа и получения индивидуальных реквизитов.</p>
+  <p class="pay-note" id="methodsNote">На сайте нет списаний. Не вводи здесь данные карты и не оплачивай поездку, пока не назначен водитель и ты не подтвердил заказ.</p>
   <p style="margin-top:18px"><a href="https://t.me/PrivateDraive" target="_blank" rel="noopener noreferrer">Связаться по оплате в Telegram</a></p>
   <p><a href="mailto:eurobaltictransfer@gmail.com">eurobaltictransfer@gmail.com</a></p>
   <p><a href="terms.html">Условия поездок и возвратов</a></p>
  </aside>
  </div>
 </main>
-<footer class="payment-wrap pay-foot"><span>© 2026 Ai_fast_work &amp; Jenya_war. Vilnius</span><span><a href="privacy.html">Конфиденциальность</a> · <a href="index.html">На главную</a></span></footer>
+<footer class="payment-wrap pay-foot">
+<ul class="pay-badges" aria-label="Способы оплаты поездок">
+ <li><span>Visa</span></li>
+ <li><svg aria-hidden="true" viewBox="0 0 26 18"><circle cx="10" cy="9" r="7" fill="#e52b36"/><circle cx="17" cy="9" r="7" fill="#f3a528" fill-opacity=".92"/></svg><span>Mastercard</span></li>
+ <li>Apple Pay</li><li>Google Pay</li>
+ <li class="planned">PayPal <small>не подключён</small></li>
+ <li class="planned"><span aria-hidden="true">₿</span> Криптовалюта <small>не подключена</small></li>
+</ul>
+<span>© 2026 Ai_fast_work &amp; Jenya_war. Vilnius</span><span><a href="privacy.html">Конфиденциальность</a> · <a href="index.html">На главную</a></span></footer>
 <script>
 (()=>{
 

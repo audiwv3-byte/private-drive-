@@ -15,12 +15,43 @@ BOT_ID = 9147496156  # Transfer; not configurable
 DB_USER = 'transfer_qa_runtime'
 DB_NAME = 'private_drive_test'
 PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Transfer · PostgreSQL QA</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Transfer · PostgreSQL QA</title><link rel="stylesheet" href="/transfer-pg-qa/qa.css"><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <h1>Transfer · тестовый заказ</h1><p>QA A → QA B · 4,00 €. Без машины, уведомлений и оплаты.</p>
 <p id="status" role="status">Проверяем вход…</p><button id="submit" hidden>Создать тестовый заказ</button>
 <script src="/transfer-pg-qa/qa.js" defer></script>"""
+CSS = """html {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #18181b;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #18181b; --fg: #f4f4f5;
+  }
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18181b; --fg: #f4f4f5;
+}
+html, body { background: var(--bg); color: var(--fg); }
+body { margin: 0 auto; max-width: 38rem; padding: 1.125rem; font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.375rem; }
+#status { overflow-wrap: anywhere; min-height: 1.5em; }
+#submit { min-height: 44px; padding: .5em 1em; border: 2px solid #161209; border-radius: .75rem;
+  font: inherit; font-weight: 750; color: #161209; background: #ffd546; opacity: 1;
+  -webkit-text-fill-color: #161209; }
+#submit:disabled { background: #efcf68; cursor: default; }
+#submit:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+"""
 JS = """const tg=window.Telegram?.WebApp, statusEl=document.querySelector('#status'),
 button=document.querySelector('#submit');
+function applyTheme() {
+ const theme=tg?.colorScheme;
+ if(theme==='light'||theme==='dark') document.documentElement.dataset.theme=theme;
+ else delete document.documentElement.dataset.theme;
+}
+applyTheme();
+tg?.onEvent?.('themeChanged',applyTheme);
 tg?.ready();
 const sdkData=tg?.initData||'';
 // Only the original signed data is passed on; the server always verifies it.
@@ -102,6 +133,10 @@ def create_app():
     @app.get('/')
     def index():
         return Response(PAGE,mimetype='text/html') if read_config() else ('Not found',404)
+
+    @app.get('/qa.css')
+    def stylesheet():
+        return Response(CSS,mimetype='text/css') if read_config() else ('Not found',404)
 
     @app.get('/qa.js')
     def script():

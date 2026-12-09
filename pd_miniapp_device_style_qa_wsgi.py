@@ -50,6 +50,8 @@ def create_app() -> Flask:
 
     @app.before_request
     def limit_test_access():
+        if request.path == "/transfer-order-qa" or request.path.startswith("/transfer-order-qa/"):
+            return None  # exact QA route enforces its own launch key and signed bot identity
         if request.path == "/healthz":
             return None
         if not (valid(request.cookies.get(COOKIE)) or (request.path == "/" and has_launch_key())):
@@ -135,6 +137,9 @@ def create_app() -> Flask:
     @app.get("/api/bonus")
     def no_bonus():
         return jsonify(balance=0, events=[], summary={})
+
+    from pd_transfer_order_smoke import mount
+    mount(app)
 
     return app
 

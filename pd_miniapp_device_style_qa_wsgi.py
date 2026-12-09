@@ -45,11 +45,14 @@ def create_app() -> Flask:
     def valid(value):
         return bool(enabled and isinstance(value, str) and hmac.compare_digest(value, secret))
 
+    def has_launch_key():
+        return valid(request.args.get("qa")) or valid(request.args.get("tgWebAppStartParam"))
+
     @app.before_request
     def limit_test_access():
         if request.path == "/healthz":
             return None
-        if not (valid(request.cookies.get(COOKIE)) or (request.path == "/" and valid(request.args.get("qa")))):
+        if not (valid(request.cookies.get(COOKIE)) or (request.path == "/" and has_launch_key())):
             abort(404)
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             return jsonify(error="Только просмотр QA: отправка заказа, платежи и регистрация отключены."), 403
@@ -85,7 +88,7 @@ def create_app() -> Flask:
         )
         assert '<body class="pd-onboarding-active">' in page
         rendered.set_data(page.replace('<body class="pd-onboarding-active">', '<body class="pd-onboarding-active">' + notice, 1))
-        if valid(request.args.get("qa")):
+        if has_launch_key():
             rendered.set_cookie(COOKIE, secret, secure=True, httponly=True, samesite="None", max_age=4*3600)
         return rendered
 

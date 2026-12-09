@@ -50,6 +50,11 @@ def create_app() -> Flask:
 
     @app.before_request
     def limit_test_access():
+        if request.path == "/" and request.method == "GET":
+            from pd_transfer_order_smoke import launch_redirect
+            transfer = launch_redirect()
+            if transfer is not None:
+                return transfer
         if request.path == "/transfer-order-qa" or request.path.startswith("/transfer-order-qa/"):
             return None  # exact QA route enforces its own launch key and signed bot identity
         if request.path == "/healthz":

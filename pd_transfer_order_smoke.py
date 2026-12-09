@@ -2,7 +2,7 @@
 import base64, hashlib, hmac, json, os, re, secrets, sqlite3, subprocess, tempfile, time
 from pathlib import Path
 from urllib.parse import parse_qsl
-from flask import abort, jsonify, request, Response
+from flask import abort, jsonify, request, Response, redirect
 
 BOT_ID=9147496156  # @Privatdraivbot, verified in Telegram Web
 KEY_BYTES=bytes.fromhex('302a300506032b6570032100e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d')
@@ -52,6 +52,19 @@ def openssl_verify(msg,sig):
                          stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=2)
         return r.returncode==0
 
+def key():
+    val=os.getenv('PD_TRANSFER_SMOKE_KEY','')
+    return val if os.getenv('PD_TRANSFER_SMOKE')=='1' and re.fullmatch(r'[A-Za-z0-9_-]{32,64}',val) else ''
+def cookie(secret):
+    return hmac.new(secret.encode(),b'transfer-orders-cookie',hashlib.sha256).hexdigest()
+def launch_redirect():
+    secret=key()
+    if not secret or not hmac.compare_digest(request.args.get('tgWebAppStartParam',''),secret):
+        return None
+    response=redirect('/transfer-order-qa',code=302)
+    response.set_cookie(COOKIE,cookie(secret),httponly=True,secure=True,samesite="None",max_age=1800)
+    return response
+
 def mount(app, verify_launch=verify):
     # This directory and all writes are separate from the rest of the visual QA service.
     directory=tempfile.TemporaryDirectory(prefix='pd-transfer-orders-only-')
@@ -59,11 +72,6 @@ def mount(app, verify_launch=verify):
     db=Path(directory.name)/'synthetic.sqlite3'
     with sqlite3.connect(db) as c:
         c.execute('CREATE TABLE orders (id INTEGER PRIMARY KEY, actor TEXT, quote TEXT UNIQUE, cents INTEGER, paid INTEGER DEFAULT 0)')
-    def key():
-        val=os.getenv('PD_TRANSFER_SMOKE_KEY','')
-        return val if os.getenv('PD_TRANSFER_SMOKE')=='1' and re.fullmatch(r'[A-Za-z0-9_-]{32,64}',val) else ''
-    def cookie(secret):
-        return hmac.new(secret.encode(),b'transfer-orders-cookie',hashlib.sha256).hexdigest()
     def auth(secret):
         if not hmac.compare_digest(request.cookies.get(COOKIE,''),cookie(secret)):
             abort(404)

@@ -22,12 +22,23 @@ PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=
 JS = """const tg=window.Telegram?.WebApp, statusEl=document.querySelector('#status'),
 button=document.querySelector('#submit');
 tg?.ready();
-const headers={'Content-Type':'application/json','X-Telegram-Init-Data':tg?.initData||''};
+const sdkData=tg?.initData||'';
+// Only the original signed data is passed on; the server always verifies it.
+const launchData=sdkData||new URLSearchParams(location.hash.slice(1)).get('tgWebAppData')||'';
+const headers={'Content-Type':'application/json','X-Telegram-Init-Data':launchData};
+const authMessages={
+ init_missing:'Telegram не передал данные входа (T1).',
+ signature_missing:'Telegram передал данные без подписи (T2).',
+ signature_invalid:'Не удалось подтвердить подпись запуска Transfer (T3).',
+ auth_expired:'Сеанс Telegram устарел (T4). Закрой и открой тест снова.',
+ tester_mismatch:'Этот аккаунт Telegram не добавлен к тесту Transfer (T5).',
+ malformed:'Данные запуска Telegram не удалось прочитать (T6).'
+};
 const launchKey=crypto.randomUUID();
 async function call(method) {
  const result=await fetch('/transfer-pg-qa/qa/order',{method,headers,cache:'no-store',
  ...(method==='POST'?{body:JSON.stringify({request_id:launchKey})}:{})});
- if(!result.ok)throw Error(result.status===401?'Открой этот экран через тестовый бот Transfer.':'Тест недоступен. Попробуй позже.');
+ if(!result.ok){const error=await result.json().catch(()=>({})); throw Error(result.status===401?(authMessages[error.reason]||'Вход Transfer не подтверждён.'):'Тестовая база недоступна.');}
  return result.json();
 }
 call('GET').then(({orders})=>{
@@ -103,8 +114,9 @@ def create_app():
         dsn, marker, tester=config
         try:
             uid=verified_tester(request.headers.get('X-Telegram-Init-Data'), BOT_ID, tester)
-        except LaunchDenied:
-            return jsonify(error='telegram_launch_required'),401
+        except LaunchDenied as exc:
+            app.logger.warning("Transfer QA launch refused: %s", exc.reason)
+            return jsonify(error='telegram_launch_required',reason=exc.reason),401
 
         nonce=None
         if request.method=='POST':

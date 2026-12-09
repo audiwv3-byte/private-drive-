@@ -343,6 +343,10 @@ def register(app, core):
         from pd_pilot_qa_intake import configured as pilot_intake_configured
         pilot_intake_available = pilot_intake_configured()
 
+    if app.name == "private_drive_dispatcher_staging" and os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
+        from pd_dispatch_transfer_qa import register as register_transfer_qa
+        register_transfer_qa(app, authorized)
+
     # Separate, fail-closed pilot intake shares the existing dispatcher session.
     if os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
         from pd_pilot_qa_intake import register as register_qa_pilots

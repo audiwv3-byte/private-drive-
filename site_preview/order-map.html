@@ -309,8 +309,9 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
    </div>
    <div class="sheet-date-row">
  <div class="field"><label for="rideDate">Дата поездки (необязательно)</label><input type="date" id="rideDate" name="rideDate"></div>
-  <div class="field"><label for="rideTime">Время подачи (необязательно)</label><input type="time" id="rideTime" name="rideTime" step="300"></div>
+  <div class="field"><label for="rideTime">Время подачи (необязательно)</label><input type="time" id="rideTime" name="rideTime" step="60"></div>
    </div>
+   <p class="note">Дата и время указаны по Вильнюсу.</p>
    <button type="button" class="btn" id="verifyAddresses" hidden>Проверить адреса</button>
    <p class="note" id="addressCheckHint" hidden>Уточни оба адреса, затем нажми «Проверить адреса».</p>
    <button type="submit" class="btn main">Открыть заявку в Telegram</button>
@@ -535,11 +536,27 @@ if(preorder||sheetMode==='transfer'){
  $('rideTime').closest('.field').querySelector('label').textContent='Время подачи *';
  document.querySelector('#orderForm button[type="submit"]').textContent='Открыть заявку в Telegram';
 }
-function localDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const rideZone='Europe/Vilnius';
+const rideClock=new Intl.DateTimeFormat('en-GB',{timeZone:rideZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function rideWall(ms){
+ const p=Object.fromEntries(rideClock.formatToParts(ms).map(({type,value})=>[type,value]));
+ return p.year.padStart(4,'0')+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
+}
+function rideInstant(value){
+ const pseudo=Date.parse(value+'Z');
+ if(!Number.isFinite(pseudo))return NaN;
+ // Probe offsets on either side of DST changes, and require exactly one valid instant.
+ const offsets=new Set([-36,0,36].map(h=>{
+  const sample=pseudo+h*3600000;
+  return Date.parse(rideWall(sample)+'Z')-sample;
+ }));
+ const matches=[...offsets].map(offset=>pseudo-offset).filter(ms=>rideWall(ms)===value);
+ return matches.length===1?matches[0]:NaN;
+}
 function updateDateLimits(){
- const now=new Date();
- $('rideDate').min=localDay(now);
- $('rideTime').min=$('rideDate').value===localDay(now)?String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'):'';
+ const [day,time]=rideWall(Date.now()).split('T');
+ $('rideDate').min=day;
+ $('rideTime').min=$('rideDate').value===day?time:'';
 }
 updateDateLimits();
 $('rideDate').addEventListener('change',updateDateLimits);
@@ -890,19 +907,19 @@ $('orderForm').addEventListener('submit',async e=>{
  const day=$('rideDate').value,time=$('rideTime').value,comment=$('comment').value.trim();
  if((day&&!time)||(!day&&time)){say('Выбери и дату, и время поездки.');return}
  if((preorder||sheetMode)&&(!day||!time)){say('Для предварительного заказа выбери дату и время.');return}
- if(day&&time){
-  const selected=new Date(day+'T'+time+':00');
-  if(Number.isNaN(selected.getTime())||selected.getTime()<Date.now()){say('Выбери будущую дату и время.');return}
- }
  const date=day&&time?day+'T'+time:'';
+ const now=Date.now(), departure=date?rideInstant(date):null;
+ if(date&&!Number.isFinite(departure)){say('Время отправления неоднозначно или недоступно из-за перевода часов. Выбери другое.');return}
+ if(date&&departure<=now){say('Выбери будущую дату и время.');return}
  const returnDay=$('pdReturnDate').value,returnTime=$('pdReturnTime').value;
  let returnDate='';
  if(roundTrip){
   if(Boolean(returnDay)!==Boolean(returnTime)){say('Выбери дату и время возврата или оставь оба поля пустыми.');sheetOpen(true);(returnDay?$('pdReturnTime'):$('pdReturnDate')).focus();return}
   if(returnDay){
    returnDate=returnDay+'T'+returnTime;
-   const candidate=new Date(returnDate);
-   if(!Number.isFinite(candidate.getTime())||candidate.getTime()<=Math.max(Date.now(),date?new Date(date).getTime():0)){
+   const candidate=rideInstant(returnDate);
+   if(!Number.isFinite(candidate)){say('Время возврата неоднозначно или недоступно из-за перевода часов. Выбери другое.');sheetOpen(true);$('pdReturnTime').focus();return}
+   if(candidate<=Math.max(now,departure??0)){
     say('Время возврата должно быть позже времени отправления.');sheetOpen(true);$('pdReturnTime').focus();return;
    }
   }
@@ -995,7 +1012,7 @@ function readStops(){
  return inputs.map(input=>input.value.trim().replace(/\s+/g,' '));
 }
 function syncReturnLimits(){
- const now=localDay(new Date());
+ const now=rideWall(Date.now()).split('T')[0];
  $('pdReturnDate').min=$('rideDate').value||now;
 }
 $('rideDate').addEventListener('change',syncReturnLimits);
@@ -1027,6 +1044,7 @@ if(pdMapAnalyticsButton)document.getElementById("analyticsMenuSlot").append(pdMa
 const words={"Заказ":["Užsakymas","Booking"],"Укажи адрес":["Nurodykite adresą","Enter an address"],"КАРТА ПОЕЗДКИ":["KELIONĖS ŽEMĖLAPIS","TRIP MAP"],"Заказать поездку — PRIVATE DRIVE":["Užsakyti kelionę — PRIVATE DRIVE","Book a ride — PRIVATE DRIVE"],"PRIVATE DRIVE — вернуться на сайт":["PRIVATE DRIVE — grįžti į svetainę","PRIVATE DRIVE — back to the website"],"Интерактивная карта Вильнюса":["Interaktyvus Vilniaus žemėlapis","Interactive Vilnius map"],"Загрузка карты…":["Įkeliamas žemėlapis…","Loading map…"],"☰ Настройки":["☰ Nustatymai","☰ Settings"],"Адреса поездки":["Kelionės adresai","Trip addresses"],"Откуда":["Iš kur","Pickup"],"Куда":["Į kur","Destination"],"Улица, дом":["Gatvė, namo numeris","Street, house number"],"На карте":["Žemėlapyje","On map"],"Выбрать точку подачи на карте":["Pasirinkti paėmimo vietą žemėlapyje","Select pickup on the map"],"Выбрать точку назначения на карте":["Pasirinkti kelionės tikslą žemėlapyje","Select destination on the map"],"Подтвердить точку":["Patvirtinti vietą","Confirm location"],"Центр карты":["Žemėlapio centras","Map centre"],"Отмена":["Atšaukti","Cancel"],"Детали заказа":["Užsakymo informacija","Booking details"],"Предварительный заказ ↑":["Išankstinis užsakymas ↑","Advance booking ↑"],"Свернуть детали ↓":["Suskleisti informaciją ↓","Hide details ↓"],"Карта и заказ поездки":["Žemėlapis ir kelionės užsakymas","Map and ride booking"],"Введи адрес или выбери точку на карте.":["Įveskite adresą arba pasirinkite vietą žemėlapyje.","Enter an address or choose a point on the map."],"Отправка через Telegram.":["Siunčiama per „Telegram“.","Sent via Telegram."],"Поездка подтверждается после согласования.":["Kelionė patvirtinama suderinus užsakymą.","Your ride is confirmed after we agree the details."],"⇅ Поменять адреса":["⇅ Sukeisti adresus","⇅ Swap addresses"],"Поменять адреса местами":["Sukeisti adresus vietomis","Swap the addresses"],"◎ Моё местоположение":["◎ Mano vieta","◎ My location"],"Показать маршрут":["Rodyti maršrutą","Show route"],"Дата поездки (необязательно)":["Kelionės data (nebūtina)","Travel date (optional)"],"Время подачи (необязательно)":["Paėmimo laikas (nebūtinas)","Pickup time (optional)"],"Предварительный заказ":["Išankstinis užsakymas","Advance booking"],"Укажи маршрут, дату и время поездки для предварительного запроса.":["Nurodykite maršrutą, datą ir laiką išankstinei užklausai.","Enter a route, date and time for an advance request."],"Дата поездки *":["Kelionės data *","Travel date *"],"Время подачи *":["Paėmimo laikas *","Pickup time *"],"Проверить адреса":["Patikrinti adresus","Check addresses"],"Уточни оба адреса, затем нажми «Проверить адреса».":["Patikslinkite abu adresus ir spauskite „Patikrinti adresus“.","Enter both exact addresses, then select “Check addresses”."],"Открыть заявку в Telegram":["Atidaryti užklausą „Telegram“","Open request in Telegram"],"Заявка не подтверждается и не отправляется автоматически. Проверь текст в Telegram перед отправкой.":["Užklausa nepatvirtinama ir nesiunčiama automatiškai. Prieš siųsdami patikrinkite tekstą „Telegram“.","The request is not confirmed or sent automatically. Review the text in Telegram before sending."],"Настройки поездки":["Kelionės nustatymai","Ride settings"],"Закрыть настройки":["Uždaryti nustatymus","Close settings"],"Переключить дневной или ночной вид карты":["Keisti dienos ir nakties žemėlapio režimus","Switch between day and night map styles"],"Дневная карта":["Dienos žemėlapis","Day map"],"Ночная карта":["Nakties žemėlapis","Night map"],"Музыка и температура":["Muzika ir temperatūra","Music and temperature"],"По желанию. Добавим выбранное в заявку для водителя.":["Neprivaloma. Pasirinkimus pridėsime prie užklausos vairuotojui.","Optional. We’ll include your choices in the request for the driver."],"Радиостанция":["Radijo stotis","Radio station"],"Без предпочтений":["Be pageidavimų","No preference"],"Другая…":["Kita…","Other…"],"Другая радиостанция":["Kita radijo stotis","Other radio station"],"Название или частота":["Pavadinimas arba dažnis","Name or frequency"],"Трек или исполнитель":["Daina arba atlikėjas","Track or artist"],"Например, Агата Кристи":["Pvz., mėgstama daina","For example, your favourite song"],"Температура в салоне":["Salono temperatūra","Cabin temperature"],"Уменьшить температуру":["Sumažinti temperatūrą","Lower temperature"],"Увеличить температуру":["Padidinti temperatūrą","Raise temperature"],"Не выбрана":["Nepasirinkta","Not selected"],"Сбросить температуру":["Atkurti temperatūrą","Reset temperature"],"Пожелания (необязательно)":["Pageidavimai (nebūtini)","Requests (optional)"],"Багаж, детское кресло, встреча с табличкой…":["Bagažas, vaikiška kėdutė, pasitikimas su lentele…","Luggage, child seat, meet with a sign…"],"Способы оплаты":["Mokėjimo būdai","Payment methods"],"Способы оплаты после подтверждения заказа":["Mokėjimo būdai patvirtinus užsakymą","Payment options after booking confirmation"],"Оплата после подтверждения поездки. Доступные способы уточним при согласовании заказа.":["Mokama patvirtinus kelionę. Galimus mokėjimo būdus suderinsime tvirtindami užsakymą.","Pay after the ride is confirmed. We’ll confirm available payment methods when arranging the booking."],"Перед проверкой адресов прочитай":["Prieš tikrindami adresus perskaitykite","Before checking addresses, read the"],"политику конфиденциальности":["privatumo politiką","privacy policy"],"и":["ir","and"],"условия поездок":["kelionių sąlygas","ride terms"],". При проверке адреса передаются Nominatim, а при построении маршрута координаты передаются Mapbox. При открытии заявки её содержание передаётся в Telegram. Сообщение отправляешь только ты.":[". Tikrinami adresai perduodami „Nominatim“, o maršruto koordinatės – „Mapbox“. Atidarius užklausą, jos turinys perduodamas „Telegram“. Žinutę išsiunčiate tik jūs.",". Address checks send addresses to Nominatim; route calculations send coordinates to Mapbox. Opening the request passes its contents to Telegram. Only you can send the message."],"Сначала введи оба адреса.":["Pirmiausia įveskite abu adresus.","Enter both addresses first."],"Укажи оба адреса.":["Nurodykite abu adresus.","Enter both addresses."],"Укажи откуда и куда.":["Nurodykite paėmimo vietą ir kelionės tikslą.","Enter a pickup and destination."],"Выбери и дату, и время поездки.":["Pasirinkite datą ir laiką.","Choose both a date and a time."],"Выбери будущую дату и время.":["Pasirinkite būsimą datą ir laiką.","Choose a date and time in the future."],"Для предварительного заказа выбери дату и время.":["Išankstiniam užsakymui pasirinkite datą ir laiką.","Choose a date and time to book in advance."],"Карта недоступна, но заявку всё равно можно отправить.":["Žemėlapis nepasiekiamas, tačiau užklausą galima pateikti.","The map is unavailable, but you can still submit a request."],"Карта временно недоступна. Адреса можно ввести вручную и отправить заявку.":["Žemėlapis laikinai nepasiekiamas. Įveskite adresus ranka ir pateikite užklausą.","The map is temporarily unavailable. Enter the addresses manually to submit a request."],"Маршрут показан. Цена уточняется при подтверждении заявки.":["Maršrutas parodytas. Kaina tikslinama patvirtinant užsakymą.","Route displayed. We’ll confirm the price with the booking."],"Ищем адреса…":["Ieškome adresų…","Finding addresses…"],"Открываем Telegram с готовым текстом. Проверь заявку и нажми «Отправить».":["Atidarome „Telegram“ su paruoštu tekstu. Patikrinkite užklausą ir spauskite „Siųsti“.","Opening Telegram with your draft. Review the request and tap “Send”."]};
 Object.assign(words,{'Предварительный заказ':['Išankstinis užsakymas','Advance booking'],'Трансфер':['Pervežimas','Transfer'],'Укажи маршрут, дату и время трансфера. Стоимость подтвердим отдельно.':['Nurodykite pervežimo maršrutą, datą ir laiką. Kainą patvirtinsime atskirai.','Enter the transfer route, date and time. We’ll confirm the price separately.'],'Укажите маршрут':['Nurodykite maršrutą','Enter your route'],'Я на карте':['Aš žemėlapyje','Find me on the map'],'Интерактивная карта':['Interaktyvus žemėlapis','Interactive map'],'Язык страницы':['Puslapio kalba','Page language'],'Персональные настройки пассажира':['Asmeniniai keleivio nustatymai','Passenger preferences']});
 Object.assign(words,{"Тип маршрута": ["Maršruto tipas", "Route type"], "В одну сторону": ["Į vieną pusę", "One way"], "Туда и обратно": ["Pirmyn ir atgal", "Round trip"], "Дата обратно": ["Grįžimo data", "Return date"], "Время обратно": ["Grįžimo laikas", "Return time"], "Если время возврата ещё неизвестно, оставь оба поля пустыми.": ["Jei grįžimo laikas dar nežinomas, palikite abu laukus tuščius.", "If you don’t know when you’ll return, leave both fields blank."], "Дополнительные остановки": ["Papildomi sustojimai", "Additional stops"], "До трёх остановок. Укажи адреса в порядке поездки.": ["Iki trijų sustojimų. Įveskite adresus kelionės eilės tvarka.", "Up to three stops. Enter addresses in travel order."], "До трёх остановок по дороге туда. Обратно маршрут прямой.": ["Iki trijų sustojimų važiuojant pirmyn. Atgal važiuojama tiesiogiai.", "Up to three stops on the outward trip. The return is direct."], "+ Добавить остановку": ["+ Pridėti sustojimą", "+ Add stop"], "Остановка": ["Sustojimas", "Stop"], "Улица и номер дома": ["Gatvė ir namo numeris", "Street and house number"], "Убрать": ["Pašalinti", "Remove"], "Итоговую стоимость маршрута подтвердим отдельно.": ["Galutinę maršruto kainą patvirtinsime atskirai.", "We’ll confirm the total fare separately."], "Трансфер аэропорт": ["Pervežimas iš / į oro uostą", "Airport transfer"], "Выбери маршрут и время поездки.": ["Pasirinkite maršrutą ir kelionės laiką.", "Choose the route and travel time."], "Выбери дату и время возврата или оставь оба поля пустыми.": ["Pasirinkite grįžimo datą ir laiką arba palikite abu laukus tuščius.", "Select both the return date and time or leave both blank."], "Время возврата должно быть позже времени отправления.": ["Grįžimo laikas turi būti vėlesnis nei išvykimo laikas.", "The return must be after departure."], "Введи адрес остановки или убери пустое поле.": ["Įveskite sustojimo adresą arba pašalinkite tuščią lauką.", "Enter a stop address or remove the empty field."], "Адрес остановки не подтверждён. Уточни улицу и номер дома.": ["Sustojimo adresas nepatvirtintas. Patikslinkite gatvę ir namo numerį.", "Stop address not verified. Check the street and house number."], "Адреса маршрута проверены. Можно открыть заявку.": ["Maršruto adresai patikrinti. Galite atidaryti užklausą.", "Route addresses are verified. You can open the request."], "Адреса изменились. Покажи маршрут заново.": ["Adresai pasikeitė. Rodykite maršrutą iš naujo.", "Addresses changed. Show the route again."]});
+Object.assign(words,{"Дата и время указаны по Вильнюсу.": ["Data ir laikas nurodyti Vilniaus laiku.", "Dates and times are in Vilnius local time."], "Время отправления неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo išvykimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This departure time is ambiguous or unavailable because the clocks change. Choose another time."], "Время возврата неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo grįžimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This return time is ambiguous or unavailable because the clocks change. Choose another time."]});
 const bar=document.querySelector('.pd-map-lang'), roots=[...document.querySelectorAll('.topbar,#orderForm,#mapFallback,#map')], supported=['lt','en','ru'], storage='pd_site_language';
 let lang='ru';
 const nodes=new WeakMap(),attrs=new WeakMap();

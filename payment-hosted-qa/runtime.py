@@ -51,7 +51,7 @@ class StripeSandbox:
         p={k:d[k] for k in ('mode','success_url','cancel_url','client_reference_id')}
         p.update({f'metadata[{k}]':v for k,v in d['metadata'].items()})
         price=d['line_items'][0]['price_data']
-        p.update({'payment_method_types[0]':'card','line_items[0][price_data][currency]':price['currency'],
+        p.update({'allowed_payment_method_types[0]':'card','line_items[0][price_data][currency]':price['currency'],
             'line_items[0][price_data][unit_amount]':price['unit_amount'],'line_items[0][quantity]':1,
             'line_items[0][price_data][product_data][name]':'PRIVATE DRIVE dedicated sandbox trip'})
         return self._call('',p,d['idempotency_key'])

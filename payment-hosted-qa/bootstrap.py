@@ -24,7 +24,7 @@ def configure(e):
     password=e.get('PD_PAYMENT_RUNTIME_PASSWORD','')
     tester=e.get('PD_PAYMENT_TESTER_ID','')
     key=e.get('PD_PAYMENT_STRIPE_TEST_KEY','')
-    if (not re.fullmatch(r'[A-Za-z0-9_+=-]{32,100}',instance) or not re.fullmatch(r'[A-Za-z0-9_+=-]{32,100}',password) or
+    if (not re.fullmatch(r'[A-Za-z0-9+/=_-]{32,100}',instance) or not re.fullmatch(r'[A-Za-z0-9+/=_-]{32,100}',password) or
         not re.fullmatch(r'[1-9][0-9]{0,15}',tester) or not re.fullmatch(r'(?:rk|sk)_test_[A-Za-z0-9_]+',key)):
         raise RuntimeError('dedicated_generated_config_missing')
     common=dict(host=EXPECTED_HOST,port=5432,sslmode='verify-full',sslrootcert=certifi.where(),connect_timeout=8)
@@ -69,7 +69,11 @@ def provision(env):
 if __name__=='__main__':
     try: os.environ['PD_PAYMENT_QA_DSN']=provision(os.environ)
     except Exception as exc:
-        print('PAYMENT_QA_BOOTSTRAP_BLOCKED '+type(exc).__name__,file=sys.stderr)
+        allowed={'qa_flags','wrong_hostname','qa_cluster_binding_mismatch','dedicated_generated_config_missing',
+            'bootstrap_connection_mismatch','existing_marker_mismatch','role_exists_without_verified_database',
+            'schema_destination_mismatch','restricted_runtime_mismatch','overprivileged_runtime'}
+        reason=str(exc) if type(exc) is RuntimeError and str(exc) in allowed else type(exc).__name__
+        print('PAYMENT_QA_BOOTSTRAP_BLOCKED '+reason,file=sys.stderr)
         raise SystemExit(1) from None
     os.environ.pop('PD_PAYMENT_BOOTSTRAP_DATABASE_URL',None)
     os.environ.pop('PD_PAYMENT_RUNTIME_PASSWORD',None)

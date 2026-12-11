@@ -25,7 +25,7 @@ def validated(env):
     marker=env.get('PD_PAYMENT_INSTANCE','')
     tester=env.get('PD_PAYMENT_TESTER_ID','')
     key=env.get('PD_PAYMENT_STRIPE_TEST_KEY','')
-    if (not re.fullmatch(HOST,host) or not re.fullmatch(r'[A-Za-z0-9_+=-]{32,100}',marker) or
+    if (not re.fullmatch(HOST,host) or not re.fullmatch(r'[A-Za-z0-9+/=_-]{32,100}',marker) or
         not re.fullmatch(r'[1-9][0-9]{0,15}',tester) or not re.fullmatch(r'(?:rk|sk)_test_[A-Za-z0-9_]+',key)):
         raise RuntimeError('dedicated_configuration_required')
     return host,marker,int(tester),key,make_conninfo(**dsn)

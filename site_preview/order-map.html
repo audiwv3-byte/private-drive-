@@ -251,34 +251,95 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
 #pdRoutePrice{margin:7px 0}
 #sheetBody [hidden]{display:none!important}
 #pdStops summary{min-height:44px;box-sizing:border-box;padding:11px 0}
+</style><style id="pd-clean-glass-v1">
+.pd-clean-glass{--cg-width:clamp(380px,31vw,420px);--cg-mobile-map:clamp(164px,34dvh,330px);overflow:hidden;background:#171717;color:#fff4db}
+.pd-clean-glass [hidden]{display:none!important}
+.pd-clean-glass #map{position:fixed;inset:0 0 0 var(--cg-width)!important;height:auto;width:auto}
+.pd-clean-glass .map-preview-caption{left:calc(var(--cg-width) + 10px);bottom:10px}
+.pd-clean-glass .cg-dock{position:fixed;inset:0 auto 0 0;width:var(--cg-width);max-width:100%;margin:0;padding:0;overflow:auto;overscroll-behavior:contain;z-index:500;background:linear-gradient(145deg,#242220,#171716);box-shadow:4px 0 25px #0008;border-right:1px solid #e8cb822c}
+.pd-clean-glass #orderForm{box-sizing:border-box;display:flex;flex-direction:column;margin:0;padding:17px 18px max(16px,env(safe-area-inset-bottom));gap:11px;width:100%;max-width:none;min-width:0;background:none;color:inherit}
+.pd-clean-glass :is(.topbar,.route-fields,.pd-sheet,.pd-side,#sideToggle,#sheetBody){position:relative;inset:auto;transform:none;width:auto;height:auto;max-height:none;max-width:none;margin:0;overflow:visible}
+.pd-clean-glass .topbar{z-index:3;display:flex;align-items:center;justify-content:space-between;padding:1px 0 7px;background:none;border:0;box-shadow:none}
+.pd-clean-glass .brand{gap:9px;color:#edce8f}.pd-clean-glass .brand img{width:37px;height:37px}.pd-clean-glass .brand small{display:none}
+.pd-clean-glass .pd-booking-drawer-handles{position:static;inset:auto;transform:none;display:grid;grid-template-columns:1.55fr 1fr;gap:4px;background:#100e0e;padding:3px;border:1px solid #706251;border-radius:12px;max-width:none;width:100%;margin:0}
+.pd-clean-glass .pd-booking-drawer-handles button{position:static;min-width:0;white-space:normal;min-height:36px;border-radius:9px;font-size:13px;font-weight:650;line-height:1.14;border:1px solid transparent;color:#f6eee0;background:transparent;box-shadow:none;text-transform:none;padding:5px}
+.pd-clean-glass .pd-booking-drawer-handles button[aria-expanded=true]{background:#4b3b22;border-color:#d6ae6e;color:#ffe9bb}
+.pd-clean-glass .route-fields{padding:10px 49px 9px 10px;border:1px solid #debe8233;background:#302a2499;border-radius:13px}
+.pd-clean-glass #routeDrawerBody{display:grid!important;max-height:none;gap:8px;overflow:visible;padding:0}
+.pd-clean-glass :is(#routeDrawerToggle,.pd-map-brief-title,.pd-map-address-hint,#pickFrom,#pickTo){display:none!important}
+.pd-clean-glass .field{display:grid;min-width:0;gap:4px;margin:0}
+.pd-clean-glass .field label{font-size:13px;color:#dfd3bf}
+.pd-clean-glass #orderForm :is(input:not([type=checkbox]):not([type=radio]),textarea){box-sizing:border-box;min-width:0;width:100%;min-height:38px;border:1px solid #756a56;border-radius:9px;background:#252421;color:#fff8ec;padding:7px 9px;font-size:15px;color-scheme:dark;box-shadow:none}
+.pd-clean-glass #swapAddresses{position:absolute;right:9px;top:51px;display:grid;place-items:center;min-height:38px;width:34px;padding:0;font:0/1 system-ui}.pd-clean-glass #swapAddresses::after{content:"⇅";font:22px/1 system-ui}
+.pd-clean-glass .pd-route-locate{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.pd-clean-glass :is(#cgPick,#locate){font-size:12px;min-height:30px;border-radius:8px;padding:3px 8px;line-height:1.18}
+.pd-clean-glass :is(.pd-sheet,#sheetBody){display:grid;gap:9px;padding:0;border:0;background:none;box-shadow:none}
+.pd-clean-glass :is(#bookingTitle,.booking-intro,.order-channel,.pd-route-options legend){display:none}
+.pd-clean-glass .sheet-status:empty{display:none}.pd-clean-glass .sheet-status{position:static;margin:0;padding:5px 8px;border-radius:8px;line-height:1.25;font-size:13px}
+.pd-clean-glass .pd-route-options{min-width:0;margin:0;border:0;padding:0}.pd-clean-glass .pd-route-choice{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}
+.pd-clean-glass .pd-route-type{border-radius:8px;min-height:34px;font-size:13px;padding:4px 5px;text-transform:none}
+.pd-clean-glass .pd-route-type[aria-pressed=true]{color:#ffebbe;background:#4b3b22;border-color:#d6ae6e}
+.pd-clean-glass .sheet-date-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
+.pd-clean-glass #pdReturnFields{display:grid;gap:5px}
+.pd-clean-glass #sheetBody>.note,.pd-clean-glass #pdReturnFields>.note{margin:0;font-size:11.5px;line-height:1.35;color:#cfc4b0}
+.pd-clean-glass :is(#pdStops,#sideToggle){border:1px solid #debe8242;border-radius:9px;background:#282623;min-height:38px;margin:0;color:#fff4db;box-shadow:none}
+.pd-clean-glass #pdStops{padding:0 8px}.pd-clean-glass #pdStops summary{padding:8px 0;font-size:14px;cursor:pointer}
+.pd-clean-glass #sideSheet{transition:none!important;transform:none!important;opacity:1}
+.pd-clean-glass #sideToggle{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;text-align:left;text-transform:none;font-weight:650;font-size:14px;writing-mode:horizontal-tb;white-space:normal}
+.pd-clean-glass #sideToggle .pd-side-handle-name{display:inline;writing-mode:horizontal-tb;transform:none;font-size:14px}
+.pd-clean-glass .pd-side{display:grid;gap:9px;padding:10px;border:1px solid #debe8233;background:#24211f;border-radius:10px;box-shadow:none}
+.pd-clean-glass .sideHeader{display:none}.pd-clean-glass .cg-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pd-clean-glass .cg-route-metrics{display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;border-top:1px solid #bca26b44;padding:8px 0 0;font-size:11px;color:#d7cdbb}
+.pd-clean-glass #cgMetrics{font-size:16px;font-weight:650;color:#fff8eb}.pd-clean-glass #cgMetrics:empty{display:none}
+.pd-clean-glass .cg-submit .btn.main{display:block;width:100%;margin:0;border:1px solid #f5d894;border-radius:10px;min-height:43px;background:linear-gradient(#f3d9a1,#d4ad6d);color:#17130d;text-shadow:none;box-shadow:none;font-size:15px;font-weight:750;text-transform:none}
+.pd-clean-glass .cg-submit .note{font-size:11.5px;line-height:1.28;margin:5px 0 0;color:#d7cdbb;text-align:center}
+.pd-clean-glass .cg-telegram-draft{font-size:10px!important}
+.pd-clean-glass #pointBar{position:fixed;left:calc(var(--cg-width) + 12px);bottom:max(15px,env(safe-area-inset-bottom));right:12px;max-width:360px;z-index:1001;transform:none}
+.pd-clean-glass #mapTheme{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;left:auto;bottom:auto;z-index:499;max-width:40vw}
+.pd-clean-glass .leaflet-tooltip.cg-map-label{color:#fff8eb;background:#151515e8;border:1px solid #ebc477;box-shadow:none;border-radius:7px;line-height:1.14;font-size:13px;white-space:normal;max-width:142px;padding:4px 6px}
+.pd-clean-glass.pd-picking #map{inset:0!important}.pd-clean-glass.pd-picking .cg-dock{visibility:hidden;pointer-events:none}.pd-clean-glass.pd-picking #pointBar{left:12px}
+@media(max-width:720px){
+.pd-clean-glass #map{inset:0 0 auto!important;height:var(--cg-mobile-map);padding-top:env(safe-area-inset-top)}
+.pd-clean-glass .cg-dock{inset:var(--cg-mobile-map) 0 0;width:100%;border-radius:16px 16px 0 0;border-right:0;border-top:1px solid #d5bd8a55;box-shadow:0 -4px 20px #0009}
+.pd-clean-glass #map .leaflet-control-zoom{margin-bottom:5px}.pd-clean-glass #map .leaflet-bottom.leaflet-right{bottom:4px}
+.pd-clean-glass .map-preview-caption{left:8px;top:calc(var(--cg-mobile-map) - 25px);bottom:auto}
+.pd-clean-glass #orderForm{padding:12px 12px max(17px,env(safe-area-inset-bottom));gap:8px}
+.pd-clean-glass #orderForm::before{content:"";position:absolute;top:4px;left:calc(50% - 19px);width:38px;height:3px;border-radius:2px;background:#a8977b}
+.pd-clean-glass #orderForm :is(input:not([type=checkbox]):not([type=radio]),textarea){font-size:16px}
+.pd-clean-glass .cg-submit{position:sticky;bottom:0;z-index:5;padding-top:5px;padding-bottom:max(4px,env(safe-area-inset-bottom));background:#191817;box-shadow:0 -4px 12px #191817}.pd-clean-glass #sheetBody{gap:8px}.pd-clean-glass .brand img{width:34px;height:34px}
+.pd-clean-glass .leaflet-tooltip.cg-map-label{font-size:12px;max-width:114px}
+.pd-clean-glass.pd-picking #map{inset:0!important;height:100dvh}.pd-clean-glass #pointBar{left:12px}
+}
 </style></head>
-<body>
+<body class="pd-clean-glass">
 <div id="map" aria-label="Интерактивная карта Вильнюса"><div id="mapFallback" class="map-fallback">Загрузка карты…</div></div>
 <div class="map-preview-caption" id="mapProvider" hidden>Карта · Mapbox</div>
+ <button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button>
+ <div id="pointBar" hidden><p id="pointHint" aria-live="polite"></p><button class="btn" type="button" id="confirmPoint" disabled>Подтвердить точку</button><button class="btn" type="button" id="pointAtCenter">Центр карты</button><button class="btn" type="button" id="cancelPoint">Отмена</button></div>
+<main class="cg-dock" aria-label="Маршрут и заявка"><form id="orderForm">
 <div class="topbar">
  <a class="brand" href="index.html" aria-label="PRIVATE DRIVE — вернуться на сайт"><img class="pd-map-brand-logo" src="assets/pd-map-brand-round.svg" alt="" width="42" height="42"><span>PRIVATE DRIVE<small>КАРТА ПОЕЗДКИ</small></span></a>
   <div class="pd-map-controls"><details class="pd-map-lang"><summary aria-label="Язык страницы"><span class="pd-language-flag" aria-hidden="true"></span><span class="pd-language-current">RU</span><span class="pd-language-chevron" aria-hidden="true">⌄</span></summary><div id="pd-language-options" class="pd-language-options"><button type="button" lang="lt" data-map-lang="lt" aria-label="Lietuviškai" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fdb913" d="M0 0h18v4H0z"/><path fill="#006a44" d="M0 4h18v4H0z"/><path fill="#c1272d" d="M0 8h18v4H0z"/></svg>LT</button><button type="button" lang="en" data-map-lang="en" aria-label="English" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#18356e" d="M0 0h18v12H0z"/><path stroke="#fff" stroke-width="2.5" d="m0 0 18 12M18 0 0 12"/><path stroke="#c8102e" d="m0 0 18 12M18 0 0 12"/><path stroke="#fff" stroke-width="4" d="M9 0v12M0 6h18"/><path stroke="#c8102e" stroke-width="2.2" d="M9 0v12M0 6h18"/></svg>EN</button><button type="button" lang="ru" data-map-lang="ru" aria-label="Русский" aria-pressed="true"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fff" d="M0 0h18v4H0z"/><path fill="#2352a7" d="M0 4h18v4H0z"/><path fill="#d52b1e" d="M0 8h18v4H0z"/></svg>RU</button></div></details></div>
 </div>
-<main><form id="orderForm">
- <section class="route-fields" aria-label="Адреса поездки">
-  <button type="button" class="pd-route-drawer-toggle" id="routeDrawerToggle" aria-controls="routeDrawerBody" aria-expanded="false">Укажите маршрут</button>
-  <div id="routeDrawerBody" hidden>
-  <h1 class="pd-map-brief-title">Интерактивная карта</h1>
-  <div class="pd-map-address-hint"><strong>Заказ</strong><span>Укажи адрес</span></div>
-  <div class="field"><label for="from">Откуда</label><input id="from" name="from" placeholder="Улица, дом" autocomplete="street-address" maxlength="200" required><button class="btn pick" type="button" id="pickFrom" aria-label="Выбрать точку подачи на карте" aria-pressed="false">На карте</button></div>
-  <div class="field"><label for="to">Куда</label><input id="to" name="to" placeholder="Улица, дом" maxlength="200" required><button class="btn pick" type="button" id="pickTo" aria-label="Выбрать точку назначения на карте" aria-pressed="false">На карте</button></div>
-  <div class="pd-route-locate"><button type="button" class="btn" id="locate">Я на карте</button></div>
-  </div>
- </section>
- <button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button>
- <div id="pointBar" hidden><p id="pointHint" aria-live="polite"></p><button class="btn" type="button" id="confirmPoint" disabled>Подтвердить точку</button><button class="btn" type="button" id="pointAtCenter">Центр карты</button><button class="btn" type="button" id="cancelPoint">Отмена</button></div>
- <section class="pd-sheet" aria-label="Детали заказа">
   <div class="pd-booking-drawer-handles" role="group" aria-label="Детали заказа">
    <button type="button" id="sheetHandle" aria-controls="sheetBody" aria-expanded="false">Предварительный заказ</button>
    <button type="button" id="transferHandle" aria-controls="sheetBody" aria-expanded="false">Трансфер</button>
   </div>
+
+ <section class="route-fields" aria-label="Адреса поездки">
+  <button type="button" class="pd-route-drawer-toggle" id="routeDrawerToggle" aria-controls="routeDrawerBody" aria-expanded="false">Укажите маршрут</button>
+  <div id="routeDrawerBody">
+  <h1 class="pd-map-brief-title">Интерактивная карта</h1>
+  <div class="pd-map-address-hint"><strong>Заказ</strong><span>Укажи адрес</span></div>
+  <div class="field"><label for="from">Откуда</label><input id="from" name="from" placeholder="Улица, дом" autocomplete="street-address" maxlength="200" required><button class="btn pick" type="button" id="pickFrom" aria-label="Выбрать точку подачи на карте" aria-pressed="false">На карте</button></div>
+  <div class="field"><label for="to">Куда</label><input id="to" name="to" placeholder="Улица, дом" maxlength="200" required><button class="btn pick" type="button" id="pickTo" aria-label="Выбрать точку назначения на карте" aria-pressed="false">На карте</button></div>
+    <button class="btn" type="button" id="swapAddresses" aria-label="Поменять адреса местами">⇅ Поменять адреса</button>
+  <div class="pd-route-locate"><button type="button" class="btn" id="cgPick">На карте</button><button type="button" class="btn" id="locate">Я на карте</button></div>
+  </div>
+ </section>
+ <section class="pd-sheet" aria-label="Детали заказа">
   <p id="status" class="status sheet-status" role="status" aria-live="polite"></p>
-  <div id="sheetBody" hidden>
+  <div id="sheetBody">
    <h1 id="bookingTitle">Предварительный заказ</h1>
    <p class="booking-intro">Введи адрес или выбери точку на карте.</p>
    <p class="order-channel"><strong>Отправка через Telegram.</strong> Поездка подтверждается после согласования.</p>
@@ -289,10 +350,15 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
      <button class="pd-route-type" id="pdReturnTrip" type="button" aria-pressed="false">Туда и обратно</button>
     </div>
    </fieldset>
+   <div class="sheet-date-row">
+ <div class="field"><label for="rideDate">Дата поездки (необязательно)</label><input type="date" id="rideDate" name="rideDate"></div>
+  <div class="field"><label for="rideTime">Время подачи (необязательно)</label><input type="time" id="rideTime" name="rideTime" step="60"></div>
+   </div>
+   <p class="note">Дата и время указаны по Вильнюсу.</p>
    <div id="pdReturnFields" hidden>
     <div class="sheet-date-row">
-     <div class="field"><label for="pdReturnDate">Дата обратно</label><input id="pdReturnDate" type="date" disabled></div>
-     <div class="field"><label for="pdReturnTime">Время обратно</label><input id="pdReturnTime" type="time" disabled></div>
+     <div class="field"><label for="pdReturnDate">Дата возврата</label><input id="pdReturnDate" type="date" disabled></div>
+     <div class="field"><label for="pdReturnTime">Время возврата</label><input id="pdReturnTime" type="time" disabled></div>
     </div>
     <p class="note">Если время возврата ещё неизвестно, оставь оба поля пустыми.</p>
    </div>
@@ -303,27 +369,14 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
     <button class="btn" type="button" id="pdAddStop">+ Добавить остановку</button>
    </details>
    <p class="note" id="pdRoutePrice" hidden>Итоговую стоимость маршрута подтвердим отдельно.</p>
-   <div class="actions">
-    <button class="btn" type="button" id="swapAddresses" aria-label="Поменять адреса местами">⇅ Поменять адреса</button>
-    <button class="btn" type="button" id="showRoute">Показать маршрут</button>
-   </div>
-   <div class="sheet-date-row">
- <div class="field"><label for="rideDate">Дата поездки (необязательно)</label><input type="date" id="rideDate" name="rideDate"></div>
-  <div class="field"><label for="rideTime">Время подачи (необязательно)</label><input type="time" id="rideTime" name="rideTime" step="60"></div>
-   </div>
-   <p class="note">Дата и время указаны по Вильнюсу.</p>
    <button type="button" class="btn" id="verifyAddresses" hidden>Проверить адреса</button>
    <p class="note" id="addressCheckHint" hidden>Уточни оба адреса, затем нажми «Проверить адреса».</p>
-   <button type="submit" class="btn main">Открыть заявку в Telegram</button>
-   <p class="note">Заявка не подтверждается и не отправляется автоматически. Проверь текст в Telegram перед отправкой.</p>
-  </div>
- </section>
- <button type="button" class="btn" id="sideToggle" aria-controls="sideSheet" aria-expanded="false" aria-label="Персональные настройки пассажира"><span class="pd-side-handle-name">Персональные настройки пассажира</span></button>
+ <button type="button" class="btn" id="sideToggle" aria-controls="sideSheet" aria-expanded="false" aria-label="Персональные настройки пассажира"><span class="pd-side-handle-name">Музыка и температура</span><span class="cg-chevron" aria-hidden="true">⌄</span></button>
  <aside class="pd-side" id="sideSheet" aria-labelledby="sideTitle" hidden>
   <div class="sideHeader"><h2 id="sideTitle">Настройки поездки</h2><button class="btn" type="button" id="sideClose" aria-label="Закрыть настройки">✕</button></div>
 
   <section class="ride-comfort" id="rideComfort" aria-labelledby="rideComfortTitle" tabindex="-1">
-   <h2 id="rideComfortTitle">Музыка и температура</h2>
+   <h2 class="cg-sr" id="rideComfortTitle">Музыка и температура</h2>
    <p class="note">По желанию. Добавим выбранное в заявку для водителя.</p>
    <fieldset><legend>Радиостанция</legend><div class="radio-options">
      <label class="radio-option"><input type="radio" name="radio" value="" checked><span>Без предпочтений</span></label>
@@ -356,6 +409,10 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
   <p class="note">Перед проверкой адресов прочитай <a href="privacy.html">политику конфиденциальности</a> и <a href="terms.html">условия поездок</a>. При проверке адреса передаются Nominatim, а при построении маршрута координаты передаются Mapbox. При открытии заявки её содержание передаётся в Telegram. Сообщение отправляешь только ты.</p>
   <div id="analyticsMenuSlot"></div>
  </aside>
+<div class="cg-route-metrics"><output id="cgMetrics" aria-live="polite"></output><span>Маршрут обновляется автоматически</span><button type="button" class="btn" id="showRoute" hidden>Повторить расчёт</button></div>
+<div class="cg-submit"><button type="submit" class="btn main">Отправить заявку в Telegram</button><p class="note"><span>Стоимость согласуем в Telegram.</span><br><span>Поездка подтверждается после согласования.</span></p><p class="note cg-telegram-draft">Проверь текст в Telegram перед отправкой.</p></div>
+  </div>
+ </section>
  </form>
 </main>
 <script src="assets/mapbox-config.js"></script>
@@ -371,11 +428,12 @@ const $=id=>document.getElementById(id),status=$('status');
 const params=new URLSearchParams(location.search);
 const bottom=$('sheetBody'),handle=$('sheetHandle'),transfer=$('transferHandle'),side=$('sideSheet'),toggle=$('sideToggle');
 let sheetMode=params.get('mode')==='transfer'||['from','to'].includes(params.get('airport'))?'transfer':params.get('mode')==='preorder'?'preorder':'';
+if(!sheetMode)sheetMode="preorder";
 function currentHandle(){return sheetMode==='transfer'?transfer:handle}
 const routeToggle=$('routeDrawerToggle'),routeDrawer=$('routeDrawerBody'),routePanel=routeToggle.closest('section');
 function positionSettings(){document.documentElement.style.setProperty('--pd-route-settings-top',Math.ceil(routePanel.getBoundingClientRect().bottom+8)+'px')}
 function routeOpen(open){
- routeDrawer.hidden=!open;
+ routeDrawer.hidden=false;
  routeToggle.setAttribute('aria-expanded',String(open));
  positionSettings();
 }
@@ -385,25 +443,24 @@ window.addEventListener('resize',positionSettings,{passive:true});
 function sheetOpen(open,mode=sheetMode){
  if(open) sideOpen(false);
  sheetMode=mode;
- bottom.hidden=!open;
+ bottom.hidden=false;
  handle.setAttribute('aria-expanded',String(open&&mode!=='transfer'));
  transfer.setAttribute('aria-expanded',String(open&&mode==='transfer'));
 }
 function selectBookingMode(mode){
- if(!bottom.hidden&&sheetMode===mode){sheetOpen(false);return}
  if(!airportDirection){
   $('bookingTitle').textContent=mode==='transfer'?'Трансфер':'Предварительный заказ';
   bottom.querySelector('.booking-intro').textContent=mode==='transfer'?'Укажи маршрут, дату и время трансфера. Стоимость подтвердим отдельно.':'Укажи маршрут, дату и время поездки для предварительного запроса.';
  }
  for(const id of ['rideDate','rideTime'])$(id).required=true;
- $('rideDate').closest('.field').querySelector('label').textContent='Дата поездки *';
- $('rideTime').closest('.field').querySelector('label').textContent='Время подачи *';
+ $('rideDate').closest('.field').querySelector('label').textContent='Дата подачи';
+ $('rideTime').closest('.field').querySelector('label').textContent='Время подачи';
  sheetOpen(true,mode);
 }
 function sideOpen(open){
  side.hidden=!open;
  toggle.setAttribute('aria-expanded',String(open));
- if(open){routeOpen(false);sheetOpen(false);$('sideClose').focus()}
+ if(open){$('rideComfort').focus({preventScroll:true})}
 }
 let gestureUntil=0;
 function swipe(element, axis, onSwipe){
@@ -532,8 +589,8 @@ if(preorder||sheetMode==='transfer'){
  if(!airportDirection)document.querySelector('.booking-intro').textContent=sheetMode==='transfer'?'Укажи маршрут, дату и время трансфера. Стоимость подтвердим отдельно.':'Укажи маршрут, дату и время поездки для предварительного запроса.';
  $('rideDate').required=true;
  $('rideTime').required=true;
- $('rideDate').closest('.field').querySelector('label').textContent='Дата поездки *';
- $('rideTime').closest('.field').querySelector('label').textContent='Время подачи *';
+ $('rideDate').closest('.field').querySelector('label').textContent='Дата подачи';
+ $('rideTime').closest('.field').querySelector('label').textContent='Время подачи';
  document.querySelector('#orderForm button[type="submit"]').textContent='Открыть заявку в Telegram';
 }
 const rideZone='Europe/Vilnius';
@@ -686,11 +743,13 @@ $('confirmPoint').addEventListener('click',()=>{
  routeOpen(true);
  points[field].focus({preventScroll:true});
  say(field==='from'?'Точка подачи выбрана.':'Точка назначения выбрана.');
+ cgQueue();
 });
-function pin(lat,lon,label){if(!map)return;const marker=L.marker([lat,lon]).addTo(map).bindPopup(label);markers.push(marker)}
+function pin(lat,lon,label,always=false){if(!map)return;const caption=document.createElement('span');caption.textContent=label;const marker=L.marker([lat,lon]).addTo(map).bindTooltip(caption,{permanent:always,direction:'top',className:'cg-map-label',offset:[0,-22]});markers.push(marker)}
 function clearPins(){
  if(map)markers.forEach(m=>map.removeLayer(m));
  markers=[];
+ if(typeof cgMetricClear==='function')cgMetricClear();
  if(routeLine){routeLine.remove();routeLine=null}
 }
 async function roadGeometry(points){
@@ -703,8 +762,9 @@ async function roadGeometry(points){
   url.searchParams.set('access_token',mapboxToken);
   const response=await fetch(url,{signal:controller.signal});
   if(!response.ok)return null;
-  const geometry=(await response.json()).routes?.[0]?.geometry;
-  return geometry?.type==='LineString'&&geometry.coordinates?.length>1?geometry:null;
+  const result=(await response.json()).routes?.[0];
+  const geometry=result?.geometry;
+  return geometry?.type==='LineString'&&geometry.coordinates?.length>1?{geometry,distance:result.distance,duration:result.duration}:null;
  }catch{return null}finally{clearTimeout(timeout)}
 }
 $('swapAddresses').addEventListener('click',()=>{
@@ -719,6 +779,7 @@ $('swapAddresses').addEventListener('click',()=>{
  verifiedPair=null;
  finishPick();clearStored('from');clearStored('to');clearPins();
  say(needsVerification?'Адреса поменяны местами. Проверь их перед переходом в Telegram.':'Адреса поменяны местами.');
+ cgQueue();
 });
 $('locate').addEventListener('click',()=>{
  if(!navigator.geolocation){say('Геолокация недоступна. Введи адрес вручную.');return}
@@ -739,6 +800,7 @@ $('locate').addEventListener('click',()=>{
    else{vehicleMarker=L.marker(selectedPosition,{icon:arrow,zIndexOffset:400,alt:'Твоё местоположение'}).addTo(map).bindPopup('Твоё местоположение');}
   }
   map?.setView(selectedPosition,15);say('Местоположение отмечено на карте. При необходимости впиши точный адрес.');
+  cgQueue();
  },()=>say('Не удалось получить геолокацию. Разреши доступ к местоположению или введи адрес вручную.'),{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 });
 async function geocode(value){
@@ -756,35 +818,74 @@ async function geocode(value){
  }finally{clearTimeout(timeout)}if(!data.length)throw Error('Адрес не найден: '+value);
  return [Number(data[0].lat),Number(data[0].lon)];
 }
-let busy=false;
-$('showRoute').addEventListener('click',async()=>{
- if(busy)return;
+let busy=false,cgTimer=0,cgPending=false,cgMetric=null,cgLastKey='',cgPickField=null;
+const cgGeoCache=new Map();
+function cgMetricClear(){const e=$('cgMetrics');if(e){e.textContent='';e.removeAttribute('data-range');}if(typeof cgMetric!=='undefined')cgMetric=null}
+function cgMetricRender(){
+ if(!cgMetric)return;
+ const lang=document.documentElement.lang||'ru', nf=new Intl.NumberFormat(lang,{maximumFractionDigits:1});
+ const metricText=nf.format(cgMetric.distance/1000)+(lang==='ru'?' км':' km')+' · '+Math.max(1,Math.round(cgMetric.duration/60))+(lang==='ru'?' мин':lang==='lt'?' min.':' min');
+ if($('cgMetrics').textContent!==metricText)$('cgMetrics').textContent=metricText;
+ if(roundTrip)$('cgMetrics').setAttribute('data-range','round-trip');else $('cgMetrics').removeAttribute('data-range');
+}
+new MutationObserver(cgMetricRender).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+for(const f of ['from','to'])$(f).addEventListener('focus',()=>{cgPickField=f});
+$('cgPick').addEventListener('click',()=>{
+ const fallback=!$('from').value.trim()?'from':!$('to').value.trim()?'to':'from';
+ const desired=cgPickField||fallback;
+ startPick($(desired).readOnly?(desired==='from'?'to':'from'):desired);
+});
+function cgCanPreview(){
+ const from=$('from').value.trim(),to=$('to').value.trim(),stops=stopInputs().map(n=>n.value.trim());
+ if(!from||!to||stops.some(v=>!v))return false;
+ if(!mustVerify()||verifiedPair===pairKey())return true;
+ const specific=v=>Boolean(coordinates(v)||hasStreetAndNumber(v));
+ return (airportDirection==='from'&&from===airportLabel||specific(from)) &&
+        (airportDirection==='to'&&to===airportLabel||specific(to)) && stops.every(specific);
+}
+function cgQueue(){
+ clearTimeout(cgTimer);
+ if(!cgCanPreview())return;
+ cgTimer=setTimeout(()=>cgDraw(false),350);
+}
+async function cgDraw(manual){
+ if(busy||verifying){cgPending=true;return}
  const from=$('from').value.trim(),to=$('to').value.trim();
- if(!from||!to){say('Сначала введи оба адреса.');return}
- const stops=readStops();
- if(!stops)return;
- const snapshot=routeKey();
- if(!map){say('Карта недоступна, но заявку всё равно можно отправить.');return}
- busy=true;$('showRoute').disabled=true;say('Ищем адреса…');
+ if(!cgCanPreview())return;
+ if(!map||!$('mapFallback').hidden){if(manual)say('Карта недоступна, но заявку всё равно можно отправить.');return}
+ const stops=readStops(),snapshot=routeKey();
+ if(!stops||(!manual&&snapshot===cgLastKey&&cgMetric))return;
+ busy=true;cgPending=false;$('showRoute').hidden=true;say('Обновляем маршрут…');
  try{
   const positions=[];
-  for(const [index,value] of [from,...stops,to].entries()){
-   if(index)await delay(1100);
-   positions.push(await geocode(value));
+  for(const value of [from,...stops,to]){
+   if(snapshot!==routeKey())return;
+   if(!cgGeoCache.has(value)){
+    if(positions.length)await delay(1200);
+    if(snapshot!==routeKey())return;
+    if(cgGeoCache.size>=24)cgGeoCache.delete(cgGeoCache.keys().next().value);
+    cgGeoCache.set(value,await geocode(value));
+   }
+   positions.push(cgGeoCache.get(value));
   }
-  if(snapshot!==routeKey()){say('Адреса изменились. Покажи маршрут заново.');return}
+  if(snapshot!==routeKey())return;
   clearStored('from');clearStored('to');clearPins();
-  positions.forEach((point,i)=>pin(...point,i===0?'Откуда':i===positions.length-1?'Куда':'Остановка '+i));
-  map.fitBounds(L.latLngBounds(positions).pad(.3),{maxZoom:15,padding:[25,25]});
-  const geometry=await roadGeometry(roundTrip?[...positions,positions[0]]:positions);
-  if(snapshot!==routeKey()){clearPins();say('Адреса изменились. Покажи маршрут заново.');return}
-  if(geometry){
-   routeLine=L.geoJSON(geometry,{style:{color:'#eac06b',weight:5,opacity:.95}}).addTo(map);
-   map.fitBounds(routeLine.getBounds().pad(.12),{maxZoom:15,padding:[30,30]});
-   say('Маршрут показан. Цена уточняется при подтверждении заявки.');
-  }else say('Точки отмечены. Дорожный маршрут пока недоступен, заявку можно продолжить.');
- }catch(e){say(e.message||'Не удалось найти адреса. Проверь их написание.')}finally{busy=false;$('showRoute').disabled=false}
-});
+  positions.forEach((point,i)=>pin(...point,i===0?from:i===positions.length-1?to:'Остановка '+i,i===0||i===positions.length-1));
+  map.fitBounds(L.latLngBounds(positions).pad(.22),{maxZoom:15,paddingTopLeft:[32,48],paddingBottomRight:[50,36]});
+  const result=await roadGeometry(roundTrip?[...positions,positions[0]]:positions);
+  if(snapshot!==routeKey())return;
+  if(result){
+   routeLine=L.geoJSON(result.geometry,{style:{color:'#eac06b',weight:5,opacity:.95},interactive:false}).addTo(map);
+   map.fitBounds(routeLine.getBounds().pad(.1),{maxZoom:15,paddingTopLeft:[30,50],paddingBottomRight:[50,30]});
+   if(Number.isFinite(result.distance)&&Number.isFinite(result.duration)){cgMetric=result;cgMetricRender();}
+   cgLastKey=snapshot;say('');
+  }else {$('showRoute').hidden=false;say('Точки отмечены. Дорожный маршрут пока недоступен, заявку можно продолжить.');}
+ }catch(e){if(snapshot===routeKey()){$('showRoute').hidden=false;say(e.message||'Не удалось найти адреса. Проверь их написание.');}}
+ finally{busy=false;if(cgPending){cgPending=false;cgQueue();}}
+}
+$('showRoute').addEventListener('click',()=>cgDraw(true));
+for(const f of ['from','to'])$(f).addEventListener('change',cgQueue);
+$('pdStopRows').addEventListener('change',cgQueue);
 // Airport is a fixed landmark; all other quick-route endpoints need a confirmed address.
 const needsVerification=Boolean(selectedRoute||airportDirection);
 const verificationButton=$('verifyAddresses'),verificationHint=$('addressCheckHint');
@@ -894,7 +995,7 @@ verificationButton.addEventListener('click',async()=>{
   if(before!==pairKey()){say('Адреса изменились во время проверки. Повтори проверку.');return}
   verifiedPair=before;say(stops.length?'Адреса маршрута проверены. Можно открыть заявку.':'Оба адреса проверены. Теперь нажми «Открыть заявку в Telegram».');
  }catch(err){say('Проверка адресов не завершена: '+(err.name==='TimeoutError'?'превышено время ожидания':err.message||'ошибка сети')+'. Повтори позже.')}
- finally{verifying=false;verificationButton.disabled=false}
+ finally{verifying=false;verificationButton.disabled=false;cgQueue()}
 });
 $('orderForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -998,7 +1099,7 @@ $('pdAddStop').addEventListener('click',()=>{
  input.id=id;input.name='stop';input.type='text';input.maxLength=160;input.placeholder='Улица и номер дома';input.autocomplete='off';
  const remove=document.createElement('button');
  remove.type='button';remove.className='btn';remove.textContent='Убрать';
- remove.addEventListener('click',()=>{row.remove();updateStops();$('pdAddStop').focus()});
+ remove.addEventListener('click',()=>{row.remove();updateStops();cgQueue();$('pdAddStop').focus()});
  input.addEventListener('input',stopChanged);
  row.append(label,input,remove);$('pdStopRows').append(row);
  updateStops();input.focus();
@@ -1024,11 +1125,13 @@ function setRoundTrip(next){
  $('pdReturnFields').hidden=!next;
  $('pdReturnDate').disabled=$('pdReturnTime').disabled=!next;
  $('pdStopsHint').textContent=next?'До трёх остановок по дороге туда. Обратно маршрут прямой.':'До трёх остановок. Укажи адреса в порядке поездки.';
- syncReturnLimits();syncTripPrice();clearPins();
+ syncReturnLimits();syncTripPrice();clearPins();cgQueue();
 }
 $('pdOneWay').addEventListener('click',()=>setRoundTrip(false));
 $('pdReturnTrip').addEventListener('click',()=>setRoundTrip(true));
 
+selectBookingMode(sheetMode);
+if(map&&typeof ResizeObserver==='function')new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
 // Links for driver services start at the pickup address; preserve other entry points.
 if(!airportDirection && ['personal-driver','sober-driver'].includes(params.get('service'))){
  routeOpen(true);
@@ -1045,6 +1148,7 @@ const words={"Заказ":["Užsakymas","Booking"],"Укажи адрес":["Nur
 Object.assign(words,{'Предварительный заказ':['Išankstinis užsakymas','Advance booking'],'Трансфер':['Pervežimas','Transfer'],'Укажи маршрут, дату и время трансфера. Стоимость подтвердим отдельно.':['Nurodykite pervežimo maršrutą, datą ir laiką. Kainą patvirtinsime atskirai.','Enter the transfer route, date and time. We’ll confirm the price separately.'],'Укажите маршрут':['Nurodykite maršrutą','Enter your route'],'Я на карте':['Aš žemėlapyje','Find me on the map'],'Интерактивная карта':['Interaktyvus žemėlapis','Interactive map'],'Язык страницы':['Puslapio kalba','Page language'],'Персональные настройки пассажира':['Asmeniniai keleivio nustatymai','Passenger preferences']});
 Object.assign(words,{"Тип маршрута": ["Maršruto tipas", "Route type"], "В одну сторону": ["Į vieną pusę", "One way"], "Туда и обратно": ["Pirmyn ir atgal", "Round trip"], "Дата обратно": ["Grįžimo data", "Return date"], "Время обратно": ["Grįžimo laikas", "Return time"], "Если время возврата ещё неизвестно, оставь оба поля пустыми.": ["Jei grįžimo laikas dar nežinomas, palikite abu laukus tuščius.", "If you don’t know when you’ll return, leave both fields blank."], "Дополнительные остановки": ["Papildomi sustojimai", "Additional stops"], "До трёх остановок. Укажи адреса в порядке поездки.": ["Iki trijų sustojimų. Įveskite adresus kelionės eilės tvarka.", "Up to three stops. Enter addresses in travel order."], "До трёх остановок по дороге туда. Обратно маршрут прямой.": ["Iki trijų sustojimų važiuojant pirmyn. Atgal važiuojama tiesiogiai.", "Up to three stops on the outward trip. The return is direct."], "+ Добавить остановку": ["+ Pridėti sustojimą", "+ Add stop"], "Остановка": ["Sustojimas", "Stop"], "Улица и номер дома": ["Gatvė ir namo numeris", "Street and house number"], "Убрать": ["Pašalinti", "Remove"], "Итоговую стоимость маршрута подтвердим отдельно.": ["Galutinę maršruto kainą patvirtinsime atskirai.", "We’ll confirm the total fare separately."], "Трансфер аэропорт": ["Pervežimas iš / į oro uostą", "Airport transfer"], "Выбери маршрут и время поездки.": ["Pasirinkite maršrutą ir kelionės laiką.", "Choose the route and travel time."], "Выбери дату и время возврата или оставь оба поля пустыми.": ["Pasirinkite grįžimo datą ir laiką arba palikite abu laukus tuščius.", "Select both the return date and time or leave both blank."], "Время возврата должно быть позже времени отправления.": ["Grįžimo laikas turi būti vėlesnis nei išvykimo laikas.", "The return must be after departure."], "Введи адрес остановки или убери пустое поле.": ["Įveskite sustojimo adresą arba pašalinkite tuščią lauką.", "Enter a stop address or remove the empty field."], "Адрес остановки не подтверждён. Уточни улицу и номер дома.": ["Sustojimo adresas nepatvirtintas. Patikslinkite gatvę ir namo numerį.", "Stop address not verified. Check the street and house number."], "Адреса маршрута проверены. Можно открыть заявку.": ["Maršruto adresai patikrinti. Galite atidaryti užklausą.", "Route addresses are verified. You can open the request."], "Адреса изменились. Покажи маршрут заново.": ["Adresai pasikeitė. Rodykite maršrutą iš naujo.", "Addresses changed. Show the route again."]});
 Object.assign(words,{"Дата и время указаны по Вильнюсу.": ["Data ir laikas nurodyti Vilniaus laiku.", "Dates and times are in Vilnius local time."], "Время отправления неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo išvykimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This departure time is ambiguous or unavailable because the clocks change. Choose another time."], "Время возврата неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo grįžimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This return time is ambiguous or unavailable because the clocks change. Choose another time."]});
+Object.assign(words,{"Маршрут и заявка": ["Maršrutas ir užklausa", "Route and request"], "Маршрут обновляется автоматически": ["Maršrutas atnaujinamas automatiškai", "Route updates automatically"], "Обновляем маршрут…": ["Atnaujiname maršrutą…", "Updating route…"], "Повторить расчёт": ["Skaičiuoti dar kartą", "Retry route calculation"], "Дата подачи": ["Paėmimo data", "Pickup date"], "Время подачи": ["Paėmimo laikas", "Pickup time"], "Дата возврата": ["Grįžimo data", "Return date"], "Время возврата": ["Grįžimo laikas", "Return time"], "Отправить заявку в Telegram": ["Pateikti užklausą per „Telegram“", "Send request in Telegram"], "Стоимость согласуем в Telegram.": ["Kainą suderinsime per „Telegram“.", "We’ll agree the price in Telegram."], "Проверь текст в Telegram перед отправкой.": ["Prieš siųsdami patikrinkite tekstą „Telegram“.", "Review the draft in Telegram before sending."]});
 const bar=document.querySelector('.pd-map-lang'), roots=[...document.querySelectorAll('.topbar,#orderForm,#mapFallback,#map')], supported=['lt','en','ru'], storage='pd_site_language';
 let lang='ru';
 const nodes=new WeakMap(),attrs=new WeakMap();
@@ -1057,7 +1161,7 @@ function update(cache,key,current,write){
  if(value!==current){item.rendered=value;write(value)}
 }
 function draw(){
- document.documentElement.lang=lang;
+ if(document.documentElement.lang!==lang)document.documentElement.lang=lang;
  document.title=lang==='ru'?'Заказать поездку — PRIVATE DRIVE':words['Заказать поездку — PRIVATE DRIVE'][lang==='lt'?0:1];
  if(langCurrent.textContent!==lang.toUpperCase())langCurrent.textContent=lang.toUpperCase();
  if(langFlag.dataset.lang!==lang){const flag=bar.querySelector('button[data-map-lang="'+lang+'"] svg');if(flag){langFlag.replaceChildren(flag.cloneNode(true));langFlag.dataset.lang=lang}}

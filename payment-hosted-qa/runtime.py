@@ -54,7 +54,7 @@ class StripeSandbox:
         p.update({'allowed_payment_method_types[0]':'card','line_items[0][price_data][currency]':price['currency'],
             'line_items[0][price_data][unit_amount]':price['unit_amount'],'line_items[0][quantity]':1,
             'line_items[0][price_data][product_data][name]':'PRIVATE DRIVE dedicated sandbox trip'})
-        return self._call('',p,d['idempotency_key'])
+        return self._call('',p,d['idempotency_key']+':endive-card-v2')
     def fetch(self,session):
         if not SID.fullmatch(session):raise RuntimeError('not_a_sandbox_session')
         return self._call('/'+session)

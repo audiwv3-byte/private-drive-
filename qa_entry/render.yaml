@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: private-drive-mini-passenger-entry-qa
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: qa/mini-passenger-telegram-entry-20261211
+    autoDeployTrigger: 'off'
+    buildCommand: python -m pip install -r qa_entry/requirements.txt
+    startCommand: python qa_entry/start.py
+    healthCheckPath: /qa/readiness
+    envVars:
+      - key: PD_ENTRY_QA
+        value: '1'
+      - key: PD_ENTRY_ORDERS
+        value: disabled
+      - key: PD_ENTRY_NOTIFICATIONS
+        value: disabled
+      - key: PD_PAYMENT_MODE
+        value: disabled
+      - key: PD_NATIVE_SMS_LIVE
+        value: 'NO'
+      - key: PD_ENTRY_INSTANCE
+        generateValue: true
+      - key: PD_ENTRY_RUNTIME_PASSWORD
+        generateValue: true
+      - key: PD_ENTRY_BOOTSTRAP_DATABASE_URL
+        fromDatabase:
+          name: private-drive-test-db
+          property: connectionString
+      - key: PD_ENTRY_VERIFIED_DB_HOST
+        fromService:
+          type: web
+          name: private-drive-miniapp-buttons-qa
+          envVarKey: PD_TRANSFER_PG_HOST
+      - key: PD_ENTRY_TESTER_ID
+        fromService:
+          type: web
+          name: private-drive-miniapp-buttons-qa
+          envVarKey: PD_TRANSFER_TESTER_ID

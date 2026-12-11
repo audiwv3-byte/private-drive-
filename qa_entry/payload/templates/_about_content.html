@@ -1,0 +1,34 @@
+<div class="pd-about" id="pdAboutRoot">
+ <header class="pd-about-hero"><p class="pd-about-eyebrow">PRIVATE DRIVE · VILNIUS</p><h1>{{ about_text.title }}</h1><p class="pd-about-tagline">{{ about_text.subtitle }}</p></header>
+ <div class="pd-about-tabs" role="tablist" aria-label="{{ about_text.navLabel }}">
+  <button type="button" role="tab" id="pdAboutInfoTab" aria-selected="true" aria-controls="pdAboutInfo" tabindex="0" data-about-tab="info">{{ about_text.info }}</button>
+  <button type="button" role="tab" id="pdAboutPhotosTab" aria-selected="false" aria-controls="pdAboutPhotos" tabindex="-1" data-about-tab="photos">{{ about_text.photos }}</button>
+ </div>
+ <div role="tabpanel" id="pdAboutInfo" aria-labelledby="pdAboutInfoTab">
+  <p class="pd-about-intro">{{ about_text.intro }}</p>
+  <div class="pd-about-features">
+   {% for n in (1,2,3) %}<article><span class="pd-about-number">0{{ n }}</span><h2>{{ about_text['feature' ~ n] }}</h2><p>{{ about_text['detail' ~ n] }}</p></article>{% endfor %}
+  </div>
+  <div class="pd-about-guide">
+   <article><h2>{{ about_text.book }}</h2><ol>{% for n in (1,2,3) %}<li>{{ about_text['step' ~ n] }}</li>{% endfor %}</ol><a class="pd-about-cta" href="/?lang={{ about_lang }}" data-about-book>{{ about_text.order }} <span aria-hidden="true">→</span></a></article>
+   <article><h2>{{ about_text.payment }}</h2><p>{{ about_text.paymentText }}</p></article>
+  </div>
+  <aside class="pd-about-contact"><h2>{{ about_text.contact }}</h2><p>{{ about_text.contactText }}</p><div><a href="https://t.me/PrivatDraiv" target="_blank" rel="noopener noreferrer">Telegram · @PrivatDraiv</a><a href="mailto:eurobaltictransfer@gmail.com">eurobaltictransfer@gmail.com</a></div></aside>
+ </div>
+ <div role="tabpanel" id="pdAboutPhotos" aria-labelledby="pdAboutPhotosTab" hidden>
+  <h2>{{ about_text.galleryTitle }}</h2><p class="pd-about-muted">{{ about_text.galleryText }}</p>
+  <div class="pd-about-filters" role="group" aria-label="{{ about_text.category }}">{% for key in ('all','cars','interior','comfort','trips') %}<button type="button" data-about-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ about_text[key] }}</button>{% endfor %}</div>
+  <p id="pdAboutPhotoStatus" class="pd-about-status" role="status"></p><button type="button" id="pdAboutPhotoRetry" class="pd-about-retry" hidden>{{ about_text.retry }}</button>
+  <div id="pdAboutPhotoGrid" class="pd-about-grid"></div>
+  <details id="pdAboutPhotoAdmin" class="pd-about-admin" hidden><summary>{{ about_text.manage }}</summary>
+   <form id="pdAboutUpload"><label for="pdAboutFile">{{ about_text.file }}</label><input id="pdAboutFile" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <label for="pdAboutCaption">{{ about_text.caption }}</label><input id="pdAboutCaption" name="caption" maxlength="160" required>
+    <label for="pdAboutCategory">{{ about_text.category }}</label><select id="pdAboutCategory" name="category">{% for key in ('cars','interior','comfort','trips') %}<option value="{{ key }}">{{ about_text[key] }}</option>{% endfor %}</select>
+    <label class="pd-about-consent"><input type="checkbox" id="pdAboutPublishConsent" required><span>{{ about_text.consent }}</span></label>
+    <button type="submit" class="pd-about-cta" id="pdAboutPublish">{{ about_text.publish }}</button><p role="status" id="pdAboutUploadStatus"></p>
+   </form>
+  </details>
+ </div>
+ <dialog id="pdAboutLightbox" class="pd-about-lightbox"><button type="button" id="pdAboutClosePhoto" aria-label="{{ about_text.close }}">×</button><img id="pdAboutLargePhoto" alt=""><p id="pdAboutLargeCaption"></p></dialog>
+</div>
+<script type="application/json" id="pdAboutText">{{ about_text|tojson }}</script>

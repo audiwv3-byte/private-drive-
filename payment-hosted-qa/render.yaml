@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: private-drive-mini-payment-qa
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: qa/mini-payment-hosted-20261211
+    autoDeployTrigger: 'off'
+    buildCommand: python -m pip install -r payment-hosted-qa/requirements.txt
+    startCommand: python payment-hosted-qa/bootstrap.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PD_MINI_PAYMENT_QA
+        value: '1'
+      - key: PD_PAYMENT_MODE
+        value: sandbox
+      - key: PD_NATIVE_SMS_LIVE
+        value: 'NO'
+      - key: PD_NOTIFICATIONS
+        value: disabled
+      - key: PD_PAYMENT_INSTANCE
+        generateValue: true
+      - key: PD_PAYMENT_RUNTIME_PASSWORD
+        generateValue: true
+      - key: PD_PAYMENT_STRIPE_TEST_KEY
+        sync: false
+      - key: PD_PAYMENT_BOOTSTRAP_DATABASE_URL
+        fromDatabase:
+          name: private-drive-test-db
+          property: connectionString
+      - key: PD_PAYMENT_TESTER_ID
+        fromService:
+          type: web
+          name: private-drive-miniapp-buttons-qa
+          envVarKey: PD_TRANSFER_TESTER_ID

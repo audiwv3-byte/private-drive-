@@ -272,6 +272,12 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
 .pd-clean-glass #orderForm :is(input:not([type=checkbox]):not([type=radio]),textarea){box-sizing:border-box;min-width:0;width:100%;min-height:38px;border:1px solid #756a56;border-radius:9px;background:#252421;color:#fff8ec;padding:7px 9px;font-size:15px;color-scheme:dark;box-shadow:none}
 .pd-clean-glass #swapAddresses{position:absolute;right:9px;top:51px;display:grid;place-items:center;min-height:38px;width:34px;padding:0;font:0/1 system-ui}.pd-clean-glass #swapAddresses::after{content:"⇅";font:22px/1 system-ui}
 .pd-clean-glass .pd-route-locate{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.pd-clean-glass #cgLocationRow{width:100%;margin:1px 0 5px}
+.pd-clean-glass #locate{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;background:#30271b;color:#ffe1a3;border:1px solid #977749;border-radius:9px}
+.pd-clean-glass #locate svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;flex:none}
+.pd-clean-glass #cgGpsStatus{display:block;color:#f0d8ad;font-size:12px;line-height:1.35;margin-top:3px}
+.pd-clean-glass #cgGpsStatus:empty,.pd-clean-glass #cgPassengerField[hidden]{display:none}
+.pd-clean-glass #cgPassengers{width:100%;min-height:44px;color:#fff4db;background:#191613;border:1px solid #8e724b;border-radius:9px;padding:7px 10px;font:inherit;color-scheme:dark}
 .pd-clean-glass :is(#cgPick,#locate){font-size:12px;min-height:30px;border-radius:8px;padding:3px 8px;line-height:1.18}
 .pd-clean-glass :is(.pd-sheet,#sheetBody){display:grid;gap:9px;padding:0;border:0;background:none;box-shadow:none}
 .pd-clean-glass :is(#bookingTitle,.booking-intro,.order-channel,.pd-route-options legend){display:none}
@@ -332,9 +338,10 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
   <h1 class="pd-map-brief-title">Интерактивная карта</h1>
   <div class="pd-map-address-hint"><strong>Заказ</strong><span>Укажи адрес</span></div>
   <div class="field"><label for="from">Откуда</label><input id="from" name="from" placeholder="Улица, дом" autocomplete="street-address" maxlength="200" required><button class="btn pick" type="button" id="pickFrom" aria-label="Выбрать точку подачи на карте" aria-pressed="false">На карте</button></div>
+  <div id="cgLocationRow"><button type="button" class="btn" id="locate" aria-describedby="cgGpsStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Моё местоположение</span></button><span id="cgGpsStatus" role="status" aria-live="polite"></span></div>
   <div class="field"><label for="to">Куда</label><input id="to" name="to" placeholder="Улица, дом" maxlength="200" required><button class="btn pick" type="button" id="pickTo" aria-label="Выбрать точку назначения на карте" aria-pressed="false">На карте</button></div>
     <button class="btn" type="button" id="swapAddresses" aria-label="Поменять адреса местами">⇅ Поменять адреса</button>
-  <div class="pd-route-locate"><button type="button" class="btn" id="cgPick">На карте</button><button type="button" class="btn" id="locate">Я на карте</button></div>
+  <div class="pd-route-locate"><button type="button" class="btn" id="cgPick">На карте</button></div>
   </div>
  </section>
  <section class="pd-sheet" aria-label="Детали заказа">
@@ -361,6 +368,10 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
      <div class="field"><label for="pdReturnTime">Время возврата</label><input id="pdReturnTime" type="time" disabled></div>
     </div>
     <p class="note">Если время возврата ещё неизвестно, оставь оба поля пустыми.</p>
+   </div>
+   <div class="field" id="cgPassengerField" hidden>
+    <label for="cgPassengers">Сколько пассажиров?</label>
+    <select id="cgPassengers" name="passengers" disabled><option value="">Выбери количество</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
    </div>
    <details id="pdStops">
     <summary><span>Дополнительные остановки</span> <span id="pdStopCount" aria-hidden="true"></span></summary>
@@ -455,6 +466,10 @@ function selectBookingMode(mode){
  for(const id of ['rideDate','rideTime'])$(id).required=true;
  $('rideDate').closest('.field').querySelector('label').textContent='Дата подачи';
  $('rideTime').closest('.field').querySelector('label').textContent='Время подачи';
+ const passengers=$('cgPassengers'), isTransfer=mode==='transfer'||Boolean(airportDirection);
+ $('cgPassengerField').hidden=!isTransfer;
+ passengers.disabled=!isTransfer;
+ passengers.required=isTransfer;
  sheetOpen(true,mode);
 }
 function sideOpen(open){
@@ -522,6 +537,7 @@ function updateAirportDirection(){
  $('to').readOnly=!fromAirport;
  $('pickFrom').disabled=fromAirport;
  $('pickTo').disabled=!fromAirport;
+ $(fromAirport?'to':'from').closest('.field').after($('cgLocationRow'));
  $('swapAddresses').textContent=fromAirport?'⇅ Поехать в аэропорт':'⇅ Поехать из аэропорта';
  $('swapAddresses').setAttribute('aria-label',$('swapAddresses').textContent.slice(2).trim());
  syncAirportFare();
@@ -629,6 +645,8 @@ document.querySelectorAll('input[name="radio"]').forEach(input=>input.addEventLi
 syncStation();
 window.addEventListener('pageshow',syncStation);
 let map=null,markers=[],selectedPosition=null,vehicleMarker=null,routeLine=null;
+let gpsAnchor=null,gpsVersion=0;
+for(const id of ['from','to'])$(id).addEventListener('input',()=>{gpsVersion++;$('cgGpsStatus').textContent=''});
 const mapboxToken=typeof window.PD_MAPBOX_PUBLIC_TOKEN==='string'&&/^pk\.[\w.-]+$/.test(window.PD_MAPBOX_PUBLIC_TOKEN)?window.PD_MAPBOX_PUBLIC_TOKEN:null;
 function say(s){status.textContent=s}
 try{
@@ -782,14 +800,17 @@ $('swapAddresses').addEventListener('click',()=>{
  cgQueue();
 });
 $('locate').addEventListener('click',()=>{
- if(!navigator.geolocation){say('Геолокация недоступна. Введи адрес вручную.');return}
- say('Определяем местоположение…');
- navigator.geolocation.getCurrentPosition(p=>{
+ const button=$('locate'), hint=$('cgGpsStatus');
+ if(!navigator.geolocation){hint.textContent='Геолокация недоступна. Введи адрес вручную.';return}
+ const request=++gpsVersion,cityField=airportDirection==='from'?'to':'from',field=$(cityField),oldValue=field.value;
+ const sameField=()=>request===gpsVersion&&cityField===(airportDirection==='from'?'to':'from')&&!field.readOnly;
+ button.disabled=true;hint.textContent='Определяем местоположение…';
+ navigator.geolocation.getCurrentPosition(async p=>{
+  if(!sameField()||field.value!==oldValue){button.disabled=false;hint.textContent='';return}
   selectedPosition=[p.coords.latitude,p.coords.longitude];
-  const cityField=airportDirection==='from'?'to':'from';
-  clearStored(cityField);
-  $(cityField).value=selectedPosition.map(v=>v.toFixed(6)).join(', ');
-  verifiedPair=null;
+  const point=selectedPosition,coords=point.map(v=>v.toFixed(6)).join(', ');
+  finishPick();clearStored(cityField);clearPins();
+  gpsAnchor=null;field.value=coords;verifiedPair=null;
   if(map){
    const heading=Number.isFinite(p.coords.heading)?p.coords.heading:0;
    const arrow=L.divIcon({
@@ -799,11 +820,36 @@ $('locate').addEventListener('click',()=>{
    if(vehicleMarker){vehicleMarker.setLatLng(selectedPosition).setIcon(arrow);}
    else{vehicleMarker=L.marker(selectedPosition,{icon:arrow,zIndexOffset:400,alt:'Твоё местоположение'}).addTo(map).bindPopup('Твоё местоположение');}
   }
-  map?.setView(selectedPosition,15);say('Местоположение отмечено на карте. При необходимости впиши точный адрес.');
+  map?.setView(point,15);
+  hint.textContent='Точка найдена. Ищем адрес…';
+  let label='';
+  try{
+   const url=new URL('https://nominatim.openstreetmap.org/reverse');
+   const [lat,lon]=point;
+   url.searchParams.set('lat',lat.toFixed(5));url.searchParams.set('lon',lon.toFixed(5));
+   url.searchParams.set('format','jsonv2');url.searchParams.set('zoom','18');url.searchParams.set('addressdetails','1');
+   const result=await fetchAddressJson(url,4500),a=result?.address;
+   const near=Math.hypot((Number(result?.lat)-lat)*111320,(Number(result?.lon)-lon)*111320*Math.cos(lat*Math.PI/180))<=120;
+   if(near&&a?.road&&a.house_number){
+    const place=a.city||a.town||a.village||a.municipality;
+    const candidate=[a.road+' '+a.house_number,place].filter(Boolean).join(', ');
+    if(candidate.length<=200)label=candidate;
+   }
+  }catch{}
+  finally{button.disabled=false}
+  if(!sameField()||field.value!==coords){if(request===gpsVersion)hint.textContent='';return}
+  if(label){
+   gpsAnchor={label,point};field.value=label;
+   hint.textContent='Адрес подставлен. Проверь место подачи на карте.';
+  }else{hint.textContent='Точка отмечена. Уточни адрес вручную, если нужно.'}
   cgQueue();
- },()=>say('Не удалось получить геолокацию. Разреши доступ к местоположению или введи адрес вручную.'),{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+ },()=>{
+  button.disabled=false;
+  if(sameField())hint.textContent='Не удалось получить геолокацию. Разреши доступ к местоположению или введи адрес вручную.';
+ },{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 });
 async function geocode(value){
+ if(value===gpsAnchor?.label)return gpsAnchor.point;
  if(airportDirection&&value===airportLabel)return [54.6341,25.2858];
  const point=coordinates(value);
  if(point)return point;
@@ -839,7 +885,7 @@ function cgCanPreview(){
  const from=$('from').value.trim(),to=$('to').value.trim(),stops=stopInputs().map(n=>n.value.trim());
  if(!from||!to||stops.some(v=>!v))return false;
  if(!mustVerify()||verifiedPair===pairKey())return true;
- const specific=v=>Boolean(coordinates(v)||hasStreetAndNumber(v));
+ const specific=v=>Boolean(v===gpsAnchor?.label||coordinates(v)||hasStreetAndNumber(v));
  return (airportDirection==='from'&&from===airportLabel||specific(from)) &&
         (airportDirection==='to'&&to===airportLabel||specific(to)) && stops.every(specific);
 }
@@ -929,9 +975,9 @@ function verifiedGeocoderResult(raw,results){
   return meaningful.length>0 && meaningful.some(t=>source.includes(t));
  });
 }
-async function fetchAddressJson(url){
+async function fetchAddressJson(url,timeoutMs=12000){
  const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),12000);
+ const timeout=setTimeout(()=>controller.abort(),timeoutMs);
  try{
   const response=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});
   if(!response.ok)throw Error('Сервис проверки адресов временно недоступен');
@@ -939,6 +985,7 @@ async function fetchAddressJson(url){
  }finally{clearTimeout(timeout)}
 }
 async function lookupPrecise(raw){
+ if(raw===gpsAnchor?.label)return true;
  const point=coordinates(raw);
  if(point){
   // Coordinates supplied via the GPS button are a known browser location reading.
@@ -967,10 +1014,10 @@ verificationButton.addEventListener('click',async()=>{
  if(!stops)return;
  const source=$('from').value.trim(),destination=$('to').value.trim();
  if(!source||!destination){say('Укажи оба адреса.');return}
- if(!(airportDirection==='from'&&source===airportLabel) && !coordinates(source) && !hasStreetAndNumber(source)){
+ if(!(airportDirection==='from'&&source===airportLabel) && source!==gpsAnchor?.label && !coordinates(source) && !hasStreetAndNumber(source)){
   say('Адрес подачи неполный. Укажи название улицы, её тип и номер дома (например, Gedimino pr. 12) либо GPS-координаты.');routeOpen(true);$('from').focus();return
  }
- if(!(airportDirection==='to'&&destination===airportLabel) && !coordinates(destination) && !hasStreetAndNumber(destination)){
+ if(!(airportDirection==='to'&&destination===airportLabel) && destination!==gpsAnchor?.label && !coordinates(destination) && !hasStreetAndNumber(destination)){
   say('Адрес назначения неполный. Укажи улицу с номером дома либо GPS-координаты.');routeOpen(true);$('to').focus();return
  }
  verifying=true;verifiedPair=null;verificationButton.disabled=true;
@@ -1031,6 +1078,9 @@ $('orderForm').addEventListener('submit',async e=>{
  const music=$('music').value.trim();
  const climateChoice=chosenTemperature===null?'':chosenTemperature+' °C';
 
+ const passengerInput=$('cgPassengers');
+ const passengers=passengerInput.disabled?'':passengerInput.value;
+ if(!passengerInput.disabled&&!/^[1-4]$/.test(passengers)){passengerInput.reportValidity();return}
  const draft=[
   airportDirection?(hasExtras?'PRIVATE DRIVE — трансфер аэропорт':'PRIVATE DRIVE — трансфер аэропорт · '+(airportBaseFare+(airportMeeting()?meetSignFee:0))+' €'):sheetMode==='transfer'?'PRIVATE DRIVE — трансфер':(preorder||sheetMode==='preorder')?'PRIVATE DRIVE — предварительный заказ':'PRIVATE DRIVE — запрос поездки',
   hasExtras?'Итоговая стоимость маршрута: подтвердить отдельно.':(airportDirection||selectedPromoFare!==null)?'Цена поездки со скидкой −25%: '+promoMoney(airportDirection?airportBaseFare:selectedPromoFare)+' €':'',
@@ -1038,6 +1088,7 @@ $('orderForm').addEventListener('submit',async e=>{
   'Откуда: '+from,
   ...stops.map((stop,index)=>'Остановка '+(index+1)+': '+stop),
   'Куда: '+to,
+  passengers?'Пассажиров: '+passengers:'',
   roundTrip?'Обратно: '+to+' → '+from:'',
   roundTrip?(returnDate?'Дата/время обратно: '+returnDate.replace('T',' '):'Дата/время обратно: согласовать'):'',
   date?'Дата/время: '+date.replace('T',' '):'',
@@ -1149,6 +1200,14 @@ Object.assign(words,{'Предварительный заказ':['Išankstinis 
 Object.assign(words,{"Тип маршрута": ["Maršruto tipas", "Route type"], "В одну сторону": ["Į vieną pusę", "One way"], "Туда и обратно": ["Pirmyn ir atgal", "Round trip"], "Дата обратно": ["Grįžimo data", "Return date"], "Время обратно": ["Grįžimo laikas", "Return time"], "Если время возврата ещё неизвестно, оставь оба поля пустыми.": ["Jei grįžimo laikas dar nežinomas, palikite abu laukus tuščius.", "If you don’t know when you’ll return, leave both fields blank."], "Дополнительные остановки": ["Papildomi sustojimai", "Additional stops"], "До трёх остановок. Укажи адреса в порядке поездки.": ["Iki trijų sustojimų. Įveskite adresus kelionės eilės tvarka.", "Up to three stops. Enter addresses in travel order."], "До трёх остановок по дороге туда. Обратно маршрут прямой.": ["Iki trijų sustojimų važiuojant pirmyn. Atgal važiuojama tiesiogiai.", "Up to three stops on the outward trip. The return is direct."], "+ Добавить остановку": ["+ Pridėti sustojimą", "+ Add stop"], "Остановка": ["Sustojimas", "Stop"], "Улица и номер дома": ["Gatvė ir namo numeris", "Street and house number"], "Убрать": ["Pašalinti", "Remove"], "Итоговую стоимость маршрута подтвердим отдельно.": ["Galutinę maršruto kainą patvirtinsime atskirai.", "We’ll confirm the total fare separately."], "Трансфер аэропорт": ["Pervežimas iš / į oro uostą", "Airport transfer"], "Выбери маршрут и время поездки.": ["Pasirinkite maršrutą ir kelionės laiką.", "Choose the route and travel time."], "Выбери дату и время возврата или оставь оба поля пустыми.": ["Pasirinkite grįžimo datą ir laiką arba palikite abu laukus tuščius.", "Select both the return date and time or leave both blank."], "Время возврата должно быть позже времени отправления.": ["Grįžimo laikas turi būti vėlesnis nei išvykimo laikas.", "The return must be after departure."], "Введи адрес остановки или убери пустое поле.": ["Įveskite sustojimo adresą arba pašalinkite tuščią lauką.", "Enter a stop address or remove the empty field."], "Адрес остановки не подтверждён. Уточни улицу и номер дома.": ["Sustojimo adresas nepatvirtintas. Patikslinkite gatvę ir namo numerį.", "Stop address not verified. Check the street and house number."], "Адреса маршрута проверены. Можно открыть заявку.": ["Maršruto adresai patikrinti. Galite atidaryti užklausą.", "Route addresses are verified. You can open the request."], "Адреса изменились. Покажи маршрут заново.": ["Adresai pasikeitė. Rodykite maršrutą iš naujo.", "Addresses changed. Show the route again."]});
 Object.assign(words,{"Дата и время указаны по Вильнюсу.": ["Data ir laikas nurodyti Vilniaus laiku.", "Dates and times are in Vilnius local time."], "Время отправления неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo išvykimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This departure time is ambiguous or unavailable because the clocks change. Choose another time."], "Время возврата неоднозначно или недоступно из-за перевода часов. Выбери другое.": ["Dėl laiko persukimo grįžimo laikas yra dviprasmis arba negalimas. Pasirinkite kitą.", "This return time is ambiguous or unavailable because the clocks change. Choose another time."]});
 Object.assign(words,{"Маршрут и заявка": ["Maršrutas ir užklausa", "Route and request"], "Маршрут обновляется автоматически": ["Maršrutas atnaujinamas automatiškai", "Route updates automatically"], "Обновляем маршрут…": ["Atnaujiname maršrutą…", "Updating route…"], "Повторить расчёт": ["Skaičiuoti dar kartą", "Retry route calculation"], "Дата подачи": ["Paėmimo data", "Pickup date"], "Время подачи": ["Paėmimo laikas", "Pickup time"], "Дата возврата": ["Grįžimo data", "Return date"], "Время возврата": ["Grįžimo laikas", "Return time"], "Отправить заявку в Telegram": ["Pateikti užklausą per „Telegram“", "Send request in Telegram"], "Стоимость согласуем в Telegram.": ["Kainą suderinsime per „Telegram“.", "We’ll agree the price in Telegram."], "Проверь текст в Telegram перед отправкой.": ["Prieš siųsdami patikrinkite tekstą „Telegram“.", "Review the draft in Telegram before sending."]});
+Object.assign(words,{
+ 'Моё местоположение':['Mano vieta','Use my location'],
+ 'Точка найдена. Ищем адрес…':['Vieta nustatyta. Ieškome adreso…','Location found. Looking up the address…'],
+ 'Адрес подставлен. Проверь место подачи на карте.':['Adresas įrašytas. Patikrinkite vietą žemėlapyje.','Address filled in. Check the location on the map.'],
+ 'Точка отмечена. Уточни адрес вручную, если нужно.':['Vieta pažymėta. Jei reikia, įrašykite tikslų adresą.','Location marked. Enter the address manually if needed.'],
+ 'Сколько пассажиров?':['Kiek keleivių?','How many passengers?'],
+ 'Выбери количество':['Pasirinkite skaičių','Select the number']
+});
 const bar=document.querySelector('.pd-map-lang'), roots=[...document.querySelectorAll('.topbar,#orderForm,#mapFallback,#map')], supported=['lt','en','ru'], storage='pd_site_language';
 let lang='ru';
 const nodes=new WeakMap(),attrs=new WeakMap();

@@ -5,7 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 from types import SimpleNamespace
 import psycopg
-from integrated_app import create_integrated,FLOW,CENTS
+from integrated_app import create_integrated,FLOW
+
+CENTS=11000 # Historical local contract fixture only; not a runtime fare.
 
 HOST='private-drive-mini-payment-qa-21im.onrender.com'
 BASE='https://'+HOST
@@ -14,10 +16,13 @@ DSN='host=127.0.0.1 port=55446 dbname=pd_mini_payment_qa_20261211 user=postgres'
 
 class Provider:
     def __init__(self):self.calls=[]
-    def create(self,oid,origin,idem):
+    def create(self,oid,origin,idem,*,cents,return_state):
         self.calls.append(idem);sid='cs_test_fixture_'+oid.hex
         return dict(id=sid,url='https://checkout.stripe.com/c/pay/'+sid,livemode=False,mode='payment',
-            amount_total=CENTS,currency='eur',client_reference_id=str(oid),metadata={'pd_order_id':str(oid),'pd_flow':FLOW})
+            amount_total=cents,currency='eur',client_reference_id=str(oid),metadata={'pd_order_id':str(oid),'pd_flow':FLOW})
+
+class Pricing:
+    def calculate(self,data):return dict(available=True,price='110.00',cents=CENTS,currency='eur',quote_source='old_contract_fixture')
 
 class IntegrationContract(unittest.TestCase):
     def setUp(self):
@@ -31,13 +36,14 @@ class IntegrationContract(unittest.TestCase):
             with psycopg.connect(DSN) as c:yield c
         provider=Provider()
         def verify(raw,bot,tester):return 101 if raw.startswith('auth_date=') else 102
-        app=create_integrated(HOST,101,db,'sk_test_local_fixture_only','m'*48,SECRET,provider=provider,verify=verify)
+        app=create_integrated(HOST,101,db,'sk_test_local_fixture_only','m'*48,SECRET,provider=provider,verify=verify,pricing=Pricing())
         app.testing=True;c=app.test_client()
         hdr={'Origin':BASE,'X-Forwarded-Proto':'https','X-Telegram-Init-Data':'auth_date='+str(int(time.time()))}
         def send(path,body=None,client=c,headers=hdr):
             return client.open(path,base_url=BASE,method='GET' if body is None else 'POST',json=body,headers=headers)
         payload=dict(request_key='integration_unit_request_0001',ride_service='transfer',origin='Вильнюс',destination='Каунас',trip_date='14.12.2026',trip_time='12:00',payment_method='Банковский перевод',passengers=1,luggage='1')
         self.assertEqual(send('/api/orders',headers=hdr|{'X-Telegram-Init-Data':'wrong'}).status_code,401)
+        payload['quote_id']=send('/api/route',payload).json['quote_id']
         created=send('/api/order',payload);self.assertEqual(created.status_code,200)
         oid=created.json['dispatch_order_id'];n=created.json['order_id']
         self.assertEqual(send('/api/order',payload).json['dispatch_order_id'],oid)

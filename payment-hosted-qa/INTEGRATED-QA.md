@@ -1,5 +1,10 @@
 # Integrated Telegram/dispatcher/Stripe acceptance candidate
 
+Current local return/pricing changes from 115bde0 are documented in
+[RETURN-PRICING-QA.md](RETURN-PRICING-QA.md). They are not deployed. The fixed
+110 EUR route restriction below describes the earlier accepted build only;
+the new candidate requires an owned server route quote and uses its stored price.
+
 This is an additive adapter on the existing dedicated payment QA service and DB.
 It does not replace production, change bot main entry, Android, or any payment key.
 The original `pd_payment_lab_order` and its successful payment remain untouched.

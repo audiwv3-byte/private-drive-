@@ -65,6 +65,7 @@ def provision(env):
                     raise RuntimeError('existing_marker_mismatch')
                 c.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(OWNER)))
                 c.execute(Path(__file__).with_name('integrated_schema.sql').read_text())
+                c.execute(Path(__file__).with_name('integrated_pricing_schema.sql').read_text())
                 from integrated_webhook import ensure_webhook
                 ensure_webhook(c,env['PD_PAYMENT_STRIPE_TEST_KEY'],env['RENDER_EXTERNAL_HOSTNAME'],marker[0],
                     manual_id=env.get('PD_PAYMENT_MANUAL_WEBHOOK_ID',''),manual_secret=env.get('PD_PAYMENT_MANUAL_WEBHOOK_SECRET',''))

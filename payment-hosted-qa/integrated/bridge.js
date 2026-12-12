@@ -1,13 +1,20 @@
 /* QA bindings on the existing passenger and dispatcher screens. No fake Telegram. */
 (()=>{'use strict';
  const tg=window.Telegram?.WebApp, proof=tg?.initData||'';
- let csrf='',ready=false,lastPayload=null,lastCreated=null;
+ let csrf='',ready=false,lastPayload=null,lastCreated=null,lastQuote=null,resuming=false,resumedStart='';
  const nativeFetch=window.fetch.bind(window);
  const urls=new Map();
  const qaDebug=new URLSearchParams(location.search).get('qa_debug')==='1';
  window.fetch=async function(input,options){
   const path=typeof input==='string'?new URL(input,location.href).pathname:'';
+  if(path==='/api/order'&&options?.method==='POST'){
+   try{const body=JSON.parse(options.body);if(lastQuote)body.quote_id=lastQuote;options={...options,body:JSON.stringify(body)};}catch(_){}
+  }
   const response=await nativeFetch(input,options);
+  if(path==='/api/route'&&options?.method==='POST'){
+   lastQuote=null;
+   try{const q=await response.clone().json();if(response.ok&&q.available&&q.quote_id)lastQuote=q.quote_id;}catch(_){}
+  }
   if(path==='/api/order'&&options?.method==='POST'&&response.ok){
    try{lastPayload=JSON.parse(options.body);lastCreated=await response.clone().json();}catch(_){}
   }
@@ -44,8 +51,29 @@
    document.body.prepend(nav);
    }
    if(location.pathname==='/qa-driver')driverState();
+   if(role==='passenger')await resumeTrip();
   }catch(e){const p=document.createElement('p');p.setAttribute('role','alert');p.textContent='QA: '+e.message;document.body.prepend(p);}
  }
+ function pendingTrip(){try{return JSON.parse(sessionStorage.getItem('pdQaPaymentTrip')||'null');}catch(_){return null;}}
+ async function resumeTrip(){
+  if(resuming||!ready||!location.pathname.startsWith('/payment-qa/'))return;
+  const start=new URLSearchParams(proof).get('start_param')||'';
+  const pending=pendingTrip();const freshStart=/^trip_[A-Za-z0-9_-]{32}$/.test(start)&&start!==resumedStart;
+  if(!freshStart&&!pending?.order_id)return;
+  resuming=true;
+  try{
+   const data=freshStart?await req('/integrated/resume',{start_param:start}):
+    await req('/qa/orders/by-uuid/'+encodeURIComponent(pending.order_id));
+   hook();if(typeof window.pdOpenTripProgress!=='function')throw Error('Экран поездки ещё загружается. Откройте «Поездки».');
+   if(!document.getElementById('pdTripStatusQA')?.open)await window.pdOpenTripProgress(data.order.id);
+   resumedStart=start;try{sessionStorage.removeItem('pdQaPaymentTrip');}catch(_){}
+  }catch(e){
+   const notice=document.getElementById('pdQaReturnNotice')||document.createElement('p');notice.id='pdQaReturnNotice';notice.setAttribute('role','alert');
+   notice.textContent=e.message;document.body.append(notice);
+  }finally{resuming=false;}
+ }
+ tg?.onEvent?.('activated',()=>resumeTrip());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resumeTrip();});
  // The pre-existing bank transport value is translated by this QA adapter into
  // card/Sandbox. Its visible label is explicit; no bank instructions are served.
  function bindPayment(){
@@ -67,12 +95,16 @@
    const confirm=button('Подтвердить поездку',async()=>act('confirm'));
    const pay=button('Подготовить Stripe Sandbox',async()=>{
     if(busy||!row)return;
-    if(urls.has(row.dispatch_order_id)){tg.openLink(urls.get(row.dispatch_order_id).url);return;}
+    if(urls.has(row.dispatch_order_id)){
+     const v=urls.get(row.dispatch_order_id);
+     try{sessionStorage.setItem('pdQaPaymentTrip',JSON.stringify({order_id:row.dispatch_order_id,start_param:v.returnState}));}catch(_){}
+     tg.openLink(v.url);return;
+    }
     busy=true;
     try{
      const v=await req('/qa/checkout/'+row.dispatch_order_id+'/stripe',{});const u=new URL(v.checkout_url);
      if(v.sandbox_only!==true||u.origin!=='https://checkout.stripe.com'||!/^\/[cg]\/pay\/cs_test_/.test(u.pathname))throw Error('Not a sandbox Checkout');
-     urls.set(row.dispatch_order_id,{url:u.href,sid:v.session_id});
+     urls.set(row.dispatch_order_id,{url:u.href,sid:v.session_id,returnState:v.return_start_param});
     }catch(e){status.textContent=e.message;}finally{busy=false;await refresh();}
    });
    const repeat=button('Проверить повтор заявки',async()=>{
@@ -94,7 +126,7 @@
     try{
      const data=await req('/api/orders');row=data.orders.find(x=>Number(x.id)===Number(id));if(!row)throw Error('Order unavailable');
      title.textContent='ID заказа: '+row.dispatch_order_id;
-     status.textContent=row.paid?'Оплачено · подписанное уведомление Stripe Sandbox':!row.assigned?'Ожидаем ручного назначения диспетчером.':!row.qa_confirmed?'Проверьте своего водителя и подтвердите поездку.':'Поездка подтверждена · тестовая сумма 110,00 EUR.';
+     status.textContent=row.paid?'Оплачено · подписанное уведомление Stripe Sandbox':!row.assigned?'Ожидаем ручного назначения диспетчером.':!row.qa_confirmed?'Проверьте своего водителя и подтвердите поездку.':'Поездка подтверждена · сумма '+row.price+' EUR.';
      confirm.disabled=!ready||!row.assigned||row.qa_confirmed;pay.disabled=!ready||!row.qa_confirmed||row.paid;
      pay.hidden=row.paid;pay.textContent=urls.has(row.dispatch_order_id)?'Открыть Stripe Sandbox':'Подготовить Stripe Sandbox';
      repeat.hidden=!lastPayload;repeatPay.hidden=!urls.has(row.dispatch_order_id)||row.paid;

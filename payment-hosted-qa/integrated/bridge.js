@@ -4,6 +4,7 @@
  let csrf='',ready=false,lastPayload=null,lastCreated=null;
  const nativeFetch=window.fetch.bind(window);
  const urls=new Map();
+ const qaDebug=new URLSearchParams(location.search).get('qa_debug')==='1';
  window.fetch=async function(input,options){
   const path=typeof input==='string'?new URL(input,location.href).pathname:'';
   const response=await nativeFetch(input,options);
@@ -25,6 +26,7 @@
    if(!proof){const c=await req('/integrated/context');csrf=c.csrf;}
    const role=location.pathname.startsWith('/dispatch')?'dispatcher':location.pathname.startsWith('/qa-driver')?'driver':'passenger';
    const d=await req('/integrated/session',{role});csrf=d.csrf;ready=true;
+   if(role!=='passenger'||qaDebug){
    const nav=document.createElement('div');nav.id='pdIntegratedRoles';
    nav.style.cssText='padding:8px;display:flex;gap:6px;flex-wrap:wrap;border:1px solid #66553b;background:#171819;color:#edce8b';
    const label=document.createElement('span');label.textContent='Роль в закрытом QA:';nav.append(label);
@@ -40,6 +42,7 @@
     }catch(e){alert(e.message);}
    }));
    document.body.prepend(nav);
+   }
    if(location.pathname==='/qa-driver')driverState();
   }catch(e){const p=document.createElement('p');p.setAttribute('role','alert');p.textContent='QA: '+e.message;document.body.prepend(p);}
  }
@@ -82,7 +85,9 @@
     try{const v=await req('/qa/checkout/'+row.dispatch_order_id+'/stripe',{});if(!v.replayed||v.session_id!==urls.get(row.dispatch_order_id)?.sid)throw Error('Checkout retry mismatch');repeatPay.textContent='Повтор Checkout: та же сессия';repeatPay.disabled=true;}
     catch(e){status.textContent=e.message;}finally{busy=false;}
    });
-   box.append(title,status,confirm,pay,repeat,repeatPay);d.append(box);
+   box.append(title,status,confirm,pay);
+   if(qaDebug)box.append(repeat,repeatPay);
+   d.append(box);
    async function act(op){if(busy)return;busy=true;try{await req('/qa/orders/'+Number(id)+'/'+op,{});}catch(e){status.textContent=e.message;}finally{busy=false;await refresh();}}
    async function refresh(){
     if(busy||!d.open)return;

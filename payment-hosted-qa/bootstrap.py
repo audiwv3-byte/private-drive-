@@ -66,7 +66,8 @@ def provision(env):
                 c.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(OWNER)))
                 c.execute(Path(__file__).with_name('integrated_schema.sql').read_text())
                 from integrated_webhook import ensure_webhook
-                ensure_webhook(c,env['PD_PAYMENT_STRIPE_TEST_KEY'],env['RENDER_EXTERNAL_HOSTNAME'],marker[0])
+                ensure_webhook(c,env['PD_PAYMENT_STRIPE_TEST_KEY'],env['RENDER_EXTERNAL_HOSTNAME'],marker[0],
+                    manual_id=env.get('PD_PAYMENT_MANUAL_WEBHOOK_ID',''),manual_secret=env.get('PD_PAYMENT_MANUAL_WEBHOOK_SECRET',''))
         with psycopg.connect(runtime) as c:
             if c.execute(guard).fetchone()!=(DATABASE,RUNTIME,True) or c.execute(get_marker).fetchone()!=marker:
                 raise RuntimeError('restricted_runtime_mismatch')
@@ -82,7 +83,7 @@ if __name__=='__main__':
             'schema_destination_mismatch','restricted_runtime_mismatch','overprivileged_runtime',
             'sandbox_binding_required','dedicated_sandbox_account_required','sandbox_binding_changed',
             'sandbox_endpoint_changed','sandbox_endpoint_recovery_required','sandbox_endpoint_required',
-            'paid_sandbox_binding_required','paid_sandbox_binding_mismatch'}
+            'paid_sandbox_binding_required','paid_sandbox_binding_mismatch','manual_webhook_configuration_required'}
         safe_reason=str(exc) in allowed or re.fullmatch(r'sandbox_(?:account_read|endpoint_read|endpoint_list|endpoint_create|checkout_binding)_HTTP_[0-9]{1,3}',str(exc))
         reason=str(exc) if type(exc) is RuntimeError and safe_reason else type(exc).__name__
         status=getattr(exc,'http_status',None)
@@ -91,6 +92,8 @@ if __name__=='__main__':
         raise SystemExit(1) from None
     os.environ.pop('PD_PAYMENT_BOOTSTRAP_DATABASE_URL',None)
     os.environ.pop('PD_PAYMENT_RUNTIME_PASSWORD',None)
+    os.environ.pop('PD_PAYMENT_MANUAL_WEBHOOK_ID',None)
+    os.environ.pop('PD_PAYMENT_MANUAL_WEBHOOK_SECRET',None)
     port=os.getenv('PORT','10000')
     if not port.isdecimal() or not 1024<int(port)<65536:raise SystemExit('invalid_port')
     os.execvp('gunicorn',['gunicorn','--chdir','payment-hosted-qa','--workers','1','--threads','4','--bind','0.0.0.0:'+port,'--access-logfile','/dev/null','runtime:create()'])

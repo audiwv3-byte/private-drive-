@@ -3,10 +3,10 @@
 The endpoint signing secret is stored only in the dedicated QA DB; HTTP runtime
 may SELECT it, but cannot change that configuration. No secret is logged.
 """
-import hashlib,re
+import hashlib,re,hmac
 from hosted_app import HOST
 
-def ensure_webhook(c,key,host,marker,*,client=None):
+def ensure_webhook(c,key,host,marker,*,client=None,manual_id='',manual_secret=''):
     import stripe
     if not re.fullmatch(r'(?:rk|sk)_test_[A-Za-z0-9_]+',key) or not re.fullmatch(HOST,host):raise RuntimeError('sandbox_binding_required')
     client=client or stripe.StripeClient(key,stripe_version='2026-11-18.endive',max_network_retries=1)
@@ -17,6 +17,9 @@ def ensure_webhook(c,key,host,marker,*,client=None):
             raise RuntimeError('sandbox_'+label+'_HTTP_'+str(status)) from None
     fingerprint=hashlib.sha256(key.encode()).hexdigest()
     url='https://'+host+'/payment-qa/stripe-events'
+    manual=bool(manual_id or manual_secret)
+    if manual and (not re.fullmatch(r'we_[A-Za-z0-9]+',manual_id) or not re.fullmatch(r'whsec_[A-Za-z0-9_]+',manual_secret)):
+        raise RuntimeError('manual_webhook_configuration_required')
     try:
         account=request('account_read',lambda:client.raw_request('get','/v1/account'))
         binding=account.get('id','')
@@ -36,9 +39,12 @@ def ensure_webhook(c,key,host,marker,*,client=None):
             paid.get('metadata',{}).get('pd_order_id')!=str(previous[0])):
             raise RuntimeError('paid_sandbox_binding_mismatch')
         binding='verified-paid-checkout:'+previous[1]
-    saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint FROM pd_integrated_webhook_config WHERE singleton').fetchone()
+    saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint,signing_secret FROM pd_integrated_webhook_config WHERE singleton').fetchone()
     if saved:
-        if saved[0]!=binding or saved[2:]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
+        if saved[0]!=binding or saved[2:4]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
+        if manual:
+            if saved[1]!=manual_id or not hmac.compare_digest(saved[4],manual_secret):raise RuntimeError('sandbox_binding_changed')
+            return saved[1]
         try:endpoint=request('endpoint_read',lambda:client.v1.webhook_endpoints.retrieve(saved[1]))
         except RuntimeError as exc:
             if str(exc)!='sandbox_endpoint_read_HTTP_403':raise
@@ -48,6 +54,13 @@ def ensure_webhook(c,key,host,marker,*,client=None):
         if endpoint.get('url')!=url or endpoint.get('livemode') is not False or endpoint.get('status')!='enabled':raise RuntimeError('sandbox_endpoint_changed')
         return saved[1]
     label=hashlib.sha256(marker.encode()).hexdigest()
+    if manual:
+        # This binds owner-provided configuration; a real signed Stripe receipt
+        # is still mandatory. No API-key permission or paid flag is changed.
+        c.execute('INSERT INTO pd_integrated_webhook_config VALUES(true,%s,%s,%s,%s,%s)',
+            (binding,manual_id,url,fingerprint,manual_secret))
+        print('INTEGRATED_QA_WEBHOOK_OWNER_CONFIGURED sandbox_only=true receipt_verified=false',flush=True)
+        return manual_id
     try:endpoints=request('endpoint_list',lambda:client.v1.webhook_endpoints.list({'limit':100}))
     except RuntimeError as exc:
         if str(exc)!='sandbox_endpoint_list_HTTP_403':raise

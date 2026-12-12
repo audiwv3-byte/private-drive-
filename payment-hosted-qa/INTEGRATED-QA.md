@@ -28,9 +28,12 @@ is applied only after the existing TLS/database/role/instance marker checks.
 All new tables are additive. HTTP runtime cannot change webhook configuration.
 
 Checkout is unavailable until manual assignment and passenger confirmation.
-Stripe SDK 17.1 uses the existing configured test key in place. The bootstrap
-rejects the known working Stripe account before creating a dedicated test-only
-webhook. The endpoint signing secret is kept only in the dedicated QA DB. Neither
+Stripe SDK 17.1 uses the existing configured test key in place. The bootstrap checks
+account metadata when permitted and rejects the known working account. Without
+account-read scope, it proves continuity by reading this lab's previously paid test
+Checkout and verifying its exact ID, order metadata, amount, currency and test mode.
+Creating a webhook still requires Stripe authorization. Its signing secret is kept
+only in the dedicated QA DB. Neither
 the key nor signing secret is printed. No credential rotation or replacement occurs.
 
 Only a signed `checkout.session.completed` or `checkout.session.async_payment_succeeded`
@@ -70,3 +73,24 @@ Any production switch requires a separate reviewed migration, staff authorizatio
 and driver integration, actual phone acceptance, approved fares/policies, dedicated
 production webhook/credentials, backup and rollback rehearsal. This QA run alone
 does not authorize that switch.
+
+## Owner handoff when webhook registration is denied
+
+Observed on 2026-12-12: `PAYMENT_QA_BOOTSTRAP_BLOCKED sandbox_endpoint_create_HTTP_403`.
+The API key is left unchanged. Account-read and endpoint-inventory permissions are
+not required; the actual endpoint-create denial is not bypassed.
+
+The owner must register a snapshot webhook in existing isolated Sandbox
+`acct_1UlZtGAXyceVVRwO`, not the working account, with URL
+`https://private-drive-mini-payment-qa-21im.onrender.com/payment-qa/stripe-events`
+and events `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+In this QA service's Environment page, save `PD_PAYMENT_MANUAL_WEBHOOK_ID` (the `we_`
+endpoint ID), `PD_PAYMENT_MANUAL_WEBHOOK_SECRET` (its `whsec_` signing secret), and
+`PD_PAYMENT_INTEGRATED_QA=1`, then deploy. Do not copy secrets into chat or replace
+`PD_PAYMENT_STRIPE_TEST_KEY`. Manual signing values are validated, stored in the
+private QA configuration table and removed from the HTTP child environment.
+
+This setting only binds the handler. It never marks an order paid. A real valid
+Stripe signature, test mode, matching confirmed order/session/amount/currency and
+one payment intent remain required. After the owner action, resume one actual
+Telegram trip. Keep the integrated flag at 0 until the owner configuration is ready.

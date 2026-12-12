@@ -25,11 +25,20 @@
    if(!proof){const c=await req('/integrated/context');csrf=c.csrf;}
    const role=location.pathname.startsWith('/dispatch')?'dispatcher':location.pathname.startsWith('/qa-driver')?'driver':'passenger';
    const d=await req('/integrated/session',{role});csrf=d.csrf;ready=true;
-   const nav=document.createElement('aside');nav.id='pdIntegratedRoles';
+   const nav=document.createElement('div');nav.id='pdIntegratedRoles';
    nav.style.cssText='padding:8px;display:flex;gap:6px;flex-wrap:wrap;border:1px solid #66553b;background:#171819;color:#edce8b';
    const label=document.createElement('span');label.textContent='Роль в закрытом QA:';nav.append(label);
    for(const [role,title] of [['passenger','Пассажир'],['dispatcher','Диспетчер'],['driver','Тестовый водитель']])
     nav.append(button(title,()=>switchRole(role).catch(e=>alert(e.message))));
+   if(role==='dispatcher')nav.append(button('QA-отчёт',async()=>{
+    try{
+     const evidence=await req('/integrated/evidence');
+     const dialog=document.createElement('dialog'),text=document.createElement('pre');
+     text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-width:80vw';
+     text.textContent=JSON.stringify(evidence,null,2);
+     dialog.append(text,button('Закрыть QA-отчёт',()=>dialog.close()));document.body.append(dialog);dialog.showModal();
+    }catch(e){alert(e.message);}
+   }));
    document.body.prepend(nav);
    if(location.pathname==='/qa-driver')driverState();
   }catch(e){const p=document.createElement('p');p.setAttribute('role','alert');p.textContent='QA: '+e.message;document.body.prepend(p);}

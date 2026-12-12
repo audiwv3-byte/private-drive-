@@ -260,7 +260,10 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
             if c.execute("SELECT 1 FROM pd_integrated_orders WHERE owner=%s AND status<>'finished'",(uid,)).fetchone():raise Rejected('active_order_exists')
             try:qid=UUID(p.get('quote_id',''));rh=route_hash(p)
             except (ValueError,TypeError):raise Rejected('route_quote_required',409)
-            q=c.execute('SELECT cents,snapshot,route_hash,expires_at>clock_timestamp() FROM pd_integrated_quotes WHERE id=%s AND owner=%s FOR SHARE',(qid,uid)).fetchone()
+            # Quotes are immutable to the runtime (SELECT/INSERT only). The
+            # owner advisory lock already serializes creation/retries; a row
+            # lock here would unnecessarily require UPDATE permission.
+            q=c.execute('SELECT cents,snapshot,route_hash,expires_at>clock_timestamp() FROM pd_integrated_quotes WHERE id=%s AND owner=%s',(qid,uid)).fetchone()
             if not q or q[2]!=rh:raise Rejected('route_quote_mismatch',409)
             if not q[3]:raise Rejected('route_quote_expired',409)
             oid=uuid4()

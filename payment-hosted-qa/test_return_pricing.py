@@ -115,6 +115,25 @@ class Contracts(unittest.TestCase):
         with psycopg.connect(DSN) as c:
             row=c.execute('SELECT cents,quote_snapshot FROM pd_integrated_orders').fetchone()
         self.assertEqual(row[0],4589);self.assertEqual(row[1]['price'],'45.89')
+    def test_booking_and_webhook_work_with_actual_restricted_runtime_grants(self):
+        # Match hosted permissions, rather than exercising all SQL as postgres.
+        with psycopg.connect(DSN) as c:
+            self.assertFalse(c.execute("SELECT has_table_privilege('pd_mini_payment_qa_runtime','pd_integrated_quotes','UPDATE')").fetchone()[0])
+        @contextmanager
+        def restricted():
+            with psycopg.connect(DSN) as c:
+                c.execute('SET LOCAL ROLE pd_mini_payment_qa_runtime')
+                yield c
+        self.app=create_integrated(HOST,101,restricted,'sk_test_only_local','m'*48,SECRET,
+            provider=self.provider,verify=lambda raw,bot,tester:101,pricing=self.pricing)
+        self.app.testing=True;self.client=self.app.test_client()
+        order,payload,quote,response=self.checkout()
+        self.assertEqual(response.status_code,200,response.json)
+        self.assertEqual(self.call('/api/order',payload).json['dispatch_order_id'],order['dispatch_order_id'])
+        self.assertEqual(self.event(order,response.json,4589).status_code,200)
+        self.assertTrue(self.call('/api/orders').json['orders'][0]['paid'])
+        with psycopg.connect(DSN) as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM pd_integrated_orders').fetchone()[0],1)
     def test_provider_wrong_price_rejected(self):
         self.provider.wrong_amount=True
         order,payload,quote,response=self.checkout()

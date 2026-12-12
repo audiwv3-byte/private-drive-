@@ -17,7 +17,7 @@ MEDIA=Path(__file__).with_name('integrated')
 FLOW='mini_integrated_qa_v1'
 PILOT='qa-integrated-pilot'
 STATUS={'requested':'Новая','assigned':'Новая','approaching':'Подтверждена','arrived':'Подтверждена','underway':'В пути','finished':'Выполнена'}
-CANDIDATE='a7b057b2dafa51ea2c12ec76c42c63d46542688f8705483f188263c8cbe5a084'
+CANDIDATE='a51ec7a67c154330f7b4261eb006ab428cb278094296e4499466ff96500360dc'
 
 class Rejected(Exception):
     def __init__(self,reason,status=409):self.reason,self.status=reason,status
@@ -127,6 +127,9 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
     def headers(r):
         r.headers.update({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
             'X-Robots-Tag':'noindex,nofollow','Content-Security-Policy':"default-src 'self';script-src 'self' 'unsafe-inline' https://telegram.org;style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self' data:;connect-src 'self';frame-src 'none';base-uri 'none';form-action 'self';frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"})
+        if request.endpoint == 'page':
+            r.headers['Content-Security-Policy'] = r.headers['Content-Security-Policy'].replace(
+                "img-src 'self' data: blob:;", "img-src 'self' data: blob: https://tile.openstreetmap.org;")
         return r
     @app.get('/healthz')
     def health():

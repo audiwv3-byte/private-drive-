@@ -227,6 +227,13 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
             c.execute("INSERT INTO pd_integrated_quotes(id,owner,route_hash,route_input,snapshot,cents,currency,expires_at) VALUES(%s,%s,%s,%s::jsonb,%s::jsonb,%s,'eur',clock_timestamp()+interval '10 minutes')",
                 (qid,identify(),digest,json.dumps(route_input(d),ensure_ascii=False),json.dumps(q,ensure_ascii=False),q['cents']))
         return jsonify(**q,quote_id=str(qid),quote_expires_in=600,qa=True)
+    @app.post('/api/map/reverse')
+    def reverse_map_point():
+        identify()
+        try:result=pricing.reverse(request.get_json(silent=True))
+        except (ValueError,TypeError):raise Rejected('invalid_map_point',400)
+        except Exception:raise Rejected('map_reverse_unavailable',503)
+        return jsonify(result)
     @app.post('/api/order')
     def order():
         uid=identify();p=request.get_json(silent=True)

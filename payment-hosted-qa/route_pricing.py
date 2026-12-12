@@ -92,6 +92,16 @@ class RoadClient:
             locality = props.get('name')
         return locality if isinstance(locality, str) else ''
 
+    def reverse(self, point):
+        # A display label only. Pricing still uses the selected coordinates and
+        # server-derived localities; a label never decides the fare.
+        lon, lat = point
+        query = urlencode({'point.lon': lon, 'point.lat': lat, 'size': 1, 'layers': 'address,street'})
+        doc = self.ors_request('https://api.heigit.org/pelias/v1/reverse?' + query)
+        features = doc.get('features') or []
+        label = str((features[0].get('properties') or {}).get('label') or '').strip()[:200] if features else ''
+        return dict(label=label or ('Точка на карте (%.5f, %.5f)' % (lat, lon)), available=bool(label))
+
 class ExistingRoutePricing:
     def __init__(self,*,road=None):
         shared=dict(Decimal=Decimal,ROUND_HALF_UP=ROUND_HALF_UP,math=math,json=json,re=re)
@@ -109,9 +119,11 @@ class ExistingRoutePricing:
                 core_ns[name]=value
         if not set(TARIFFS)<=core_ns.keys():raise RuntimeError('pricing_source_changed')
         transport=road or RoadClient(os.getenv('PD_STAGING_ORS_API_KEY',''))
+        self._transport=transport
         core=SimpleNamespace(quote=core_ns['quote'],duration_display=core_ns['duration_display'],
             geocode=transport.geocode,ors_request=transport.ors_request,LOG=logging.getLogger('qa-route'))
         points_ns=dict(shared);_functions('pd_map_points.py',('read_point','route_address'),points_ns)
+        self._read_point=points_ns['read_point']
         stops_ns=dict(shared);_functions('pd_stops.py',('address','directions'),stops_ns)
         fixed_ns=dict(shared,unicodedata=__import__('unicodedata'));_functions('pd_fixed_prices.py',('city','base'),fixed_ns)
         def directions(*args):
@@ -134,6 +146,12 @@ class ExistingRoutePricing:
         _functions('miniapp_server.py',('pd_pet_extras','validate_route_data','pd_pet_price','miniapp_service_type',
             'sober_driver_price','with_sober_extra','route'),ns)
         self._route=ns['route'];self._validate=ns['validate_route_data'];self.app=Flask('existing-qa-calculator')
+    def reverse(self, data):
+        if not isinstance(data,dict) or set(data)!={'point_coordinates'}:raise ValueError('invalid_map_point')
+        point=self._read_point(data,'point')
+        if point is None:raise ValueError('invalid_map_point')
+        return self._transport.reverse(point)
+
     def calculate(self,data):
         payload=route_input(data);self._validate(payload)
         with self.app.test_request_context('/api/route',method='POST',json=payload):

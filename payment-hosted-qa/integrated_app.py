@@ -17,7 +17,7 @@ MEDIA=Path(__file__).with_name('integrated')
 FLOW='mini_integrated_qa_v1'
 PILOT='qa-integrated-pilot'
 STATUS={'requested':'Новая','assigned':'Новая','approaching':'Подтверждена','arrived':'Подтверждена','underway':'В пути','finished':'Выполнена'}
-CANDIDATE='a51ec7a67c154330f7b4261eb006ab428cb278094296e4499466ff96500360dc'
+CANDIDATE='c1e23e112c4f2c263d453109c15001c680c80679181f156add4123838060972b'
 
 class Rejected(Exception):
     def __init__(self,reason,status=409):self.reason,self.status=reason,status

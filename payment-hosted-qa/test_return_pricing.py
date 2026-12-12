@@ -76,11 +76,31 @@ class Contracts(unittest.TestCase):
         return self.client.post('/payment-qa/stripe-events',base_url=BASE,data=raw,headers={'X-Forwarded-Proto':'https','Stripe-Signature':f't={stamp},v1={signature}'})
     def test_existing_city_and_transfer_calculator(self):
         city=self.call('/api/route',CITY);transfer=self.call('/api/route',TRANSFER)
-        self.assertEqual(city.json['price'],'25.00');self.assertEqual(transfer.json['price'],'45.89')
-        self.assertEqual((city.json['cents'],transfer.json['cents']),(2500,4589))
+        self.assertEqual(city.json['price'],'13.76');self.assertEqual(transfer.json['price'],'45.89')
+        self.assertEqual((city.json['cents'],transfer.json['cents']),(1376,4589))
         self.assertNotEqual(city.json['quote_id'],transfer.json['quote_id'])
         self.assertNotIn('Euro_Baltic_Transfer',sys.modules)
         self.assertEqual(city.json['quote_source'],'existing_server_calculator')
+    def test_control_airport_order_keeps_40_through_checkout_webhook_and_return(self):
+        from route_pricing import VNO_TERMINAL
+        terminal=[25.2805,54.6430]
+        self.road.locality=lambda point:'Vilnius'
+        default_geocode=self.road.geocode
+        self.road.geocode=lambda label:terminal if label==VNO_TERMINAL else default_geocode(label)
+        route=dict(CITY,ride_service='transfer',destination='Airport pin',destination_coordinates=terminal)
+        order,payload,quote,checkout=self.checkout(route)
+        self.assertEqual(checkout.status_code,200)
+        self.assertEqual((quote['price'],order['price'],self.provider.calls[0]['cents']),('40.00','40.00',4000))
+        replay=self.call('/api/order',payload).json
+        self.assertEqual(replay['dispatch_order_id'],order['dispatch_order_id'])
+        self.assertEqual(self.event(order,checkout.json,2500).status_code,409)
+        self.assertEqual(self.event(order,checkout.json,4000).status_code,200)
+        locator=checkout.json['return_start_param']
+        proof=self.headers|{'X-Telegram-Init-Data':self.proof+'&start_param='+locator}
+        resumed=self.call('/integrated/resume',{'start_param':locator},headers=proof)
+        self.assertEqual(resumed.json['order']['dispatch_order_id'],order['dispatch_order_id'])
+        self.assertTrue(resumed.json['order']['paid'])
+
     def test_unavailable_routing_has_no_fixed_fallback(self):
         self.road.broken=True
         with self.assertLogs('qa-route',level='ERROR'):

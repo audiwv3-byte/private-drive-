@@ -2,11 +2,13 @@
 import json
 import unittest
 
-from route_pricing import ExistingRoutePricing, RoadClient
+from route_pricing import ExistingRoutePricing, RoadClient, VNO_TERMINAL
 
 VILNIUS = [25.2797, 54.6872]
 KAUNAS = [23.9036, 54.8985]
 TRAKAI = [24.934, 54.638]
+VNO = [25.2805, 54.6430]
+OUTSIDE_VNO = [25.2805, 54.6505]
 
 class RoadFixture:
     def __init__(self):
@@ -14,6 +16,8 @@ class RoadFixture:
         self.unavailable = False
 
     def geocode(self, label):
+        if label==VNO_TERMINAL:
+            return VNO
         if label == 'Vilnius station':
             return VILNIUS
         if label == 'Kaunas station':
@@ -31,7 +35,7 @@ class RoadFixture:
         self.lookups.append(point)
         if self.unavailable:
             raise OSError('fixture locality unavailable')
-        if point == VILNIUS:
+        if point in (VILNIUS,VNO,OUTSIDE_VNO):
             return 'Vilnius'
         if point == KAUNAS:
             return 'Kaunas'
@@ -50,7 +54,7 @@ class LocalityPricing(unittest.TestCase):
         pin = self.pricing.calculate(self.pins)
         for key in ('km', 'minutes', 'road_coordinates', 'base_price', 'cents'):
             self.assertEqual(address[key], pin[key], key)
-        self.assertEqual(pin['cents'], 11000)  # Existing fixture tariff; not a production decision.
+        self.assertEqual(pin['cents'], 12000)
         self.assertEqual(self.road.lookups, [VILNIUS, KAUNAS] * 2)
 
     def test_misleading_label_does_not_get_fixed_price(self):
@@ -71,6 +75,31 @@ class LocalityPricing(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'route_quote_unavailable'):
                 self.pricing.calculate(self.pins)
         self.assertEqual(self.road.lookups, [VILNIUS])
+
+    def test_airport_transfer_same_fare_from_address_and_pins_both_directions(self):
+        def calculate(origin,destination,**extra):
+            return self.pricing.calculate(dict(origin=origin,destination=destination,**extra))['cents']
+        self.assertEqual(calculate('Vilnius station',VNO_TERMINAL),4000)
+        self.assertEqual(calculate(VNO_TERMINAL,'Vilnius station'),4000)
+        self.assertEqual(calculate('Point A','Point B',origin_coordinates=VILNIUS,destination_coordinates=VNO),4000)
+        self.assertEqual(calculate('Point B','Point A',origin_coordinates=VNO,destination_coordinates=VILNIUS),4000)
+
+    def test_airport_fare_does_not_apply_to_taxi_stops_roundtrip_or_false_labels(self):
+        route=dict(self.pins,destination=VNO_TERMINAL,destination_coordinates=VNO)
+        for override in ({'ride_service':'taxi'},{'stop_address':'Intermediate stop'},
+                         {'roundtrip':True},{'destination_coordinates':OUTSIDE_VNO},
+                         {'destination_coordinates':TRAKAI},
+                         {'origin_coordinates':VNO}):
+            with self.subTest(override=override):
+                self.assertNotEqual(self.pricing.calculate(dict(route,**override))['cents'],4000)
+
+    def test_wrong_airport_geocoder_result_fails_closed(self):
+        standard=self.road.geocode
+        self.road.geocode=lambda label:TRAKAI if label==VNO_TERMINAL else standard(label)
+        route=dict(self.pins,destination='Point near airport',destination_coordinates=VNO)
+        with self.assertLogs('qa-route',level='ERROR'):
+            with self.assertRaisesRegex(RuntimeError,'route_quote_unavailable'):
+                self.pricing.calculate(route)
 
     def test_reverse_transport_uses_provider_locality_without_address_label(self):
         road = RoadClient('fixture')

@@ -15,7 +15,19 @@ from flask import Flask, g, request, jsonify
 
 ROOT=Path(__file__).resolve().parent.parent
 TARIFFS=('BASE_FARE','RATE_KM','RATE_MIN','MIN_FARE','ROUNDTRIP_FACTOR','DEMAND_MULTIPLIER','EMPTY_RETURN_FACTOR')
+# Public terminal POI resolved by the same server-side routing provider as address search.
+# The separate airport reference point only bounds the lookup (Lithuania AIP EYVI AD 2.2).
+VNO_TERMINAL='Vilnius Airport (VNO)'
+VNO_REFERENCE=(25.287778,54.636944)
+VNO_MATCH_METRES=250
 FIELDS=('ride_service','origin','destination','origin_coordinates','destination_coordinates','stop_address','roundtrip','extras')
+
+def distance_metres(first,second):
+    lon1,lat1=map(math.radians,first)
+    lon2,lat2=map(math.radians,second)
+    dlat=lat2-lat1;dlon=lon2-lon1
+    half=math.sin(dlat/2)**2+math.cos(lat1)*math.cos(lat2)*math.sin(dlon/2)**2
+    return 12742000*math.asin(math.sqrt(max(0,min(1,half))))
 
 def route_input(data):
     if not isinstance(data,dict):raise ValueError('invalid_route')
@@ -110,6 +122,8 @@ class ExistingRoutePricing:
         # Use the existing source defaults, with QA-only optional overrides.
         overrides=json.loads(os.getenv('PD_QA_PRICING_TARIFFS_JSON','{}'))
         if not isinstance(overrides,dict) or set(overrides)-set(TARIFFS):raise RuntimeError('invalid_qa_tariffs')
+        # This default is owned by the isolated Mini App; shared/production defaults are untouched.
+        overrides.setdefault('MIN_FARE','0')
         for n in tree.body:
             if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id in TARIFFS:
                 name=n.targets[0].id
@@ -136,8 +150,19 @@ class ExistingRoutePricing:
                 return None
             start, end = g.qa_rate_endpoints
             del g.qa_rate_endpoints  # Do not retry locality lookups in the legacy error handler.
-            return fixed_ns['base'](dict(data, origin=transport.locality(start),
-                                              destination=transport.locality(end)))
+            origin=transport.locality(start)
+            destination=transport.locality(end)
+            pair=(fixed_ns['city'](origin),fixed_ns['city'](destination))
+            if data['ride_service']=='transfer' and not data.get('roundtrip'):
+                if pair==('vilnius','kaunas'):
+                    return '120.00'
+                if pair==('vilnius','vilnius') and min(distance_metres(p,VNO_REFERENCE) for p in (start,end))<=2000:
+                    terminal=transport.geocode(VNO_TERMINAL)
+                    if distance_metres(terminal,VNO_REFERENCE)>2000:
+                        raise RuntimeError('qa_vno_terminal_unavailable')
+                    if (distance_metres(start,terminal)<=VNO_MATCH_METRES)!=(distance_metres(end,terminal)<=VNO_MATCH_METRES):
+                        return '40.00'
+            return fixed_ns['base'](dict(data,origin=origin,destination=destination))
 
         ns=dict(shared,request=request,jsonify=jsonify,auth=lambda:None,core=core,
             pd_map_points=SimpleNamespace(**points_ns),

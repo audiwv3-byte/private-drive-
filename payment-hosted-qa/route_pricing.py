@@ -8,7 +8,7 @@ import ast, hashlib, json, logging, math, os, re, ssl
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from types import SimpleNamespace
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 import certifi
 from flask import Flask, request, jsonify
@@ -45,8 +45,19 @@ class RoadClient:
     def ors_request(self,url,body=None):
         if not self.key:raise RuntimeError('qa_routing_not_configured')
         u=urlsplit(url)
-        if u.scheme!='https' or u.netloc!='api.openrouteservice.org' or u.path not in (
-            '/geocode/search','/v2/directions/driving-car/geojson'):raise ValueError('routing_host')
+        # Reused server helpers still pass legacy URLs. Map known paths
+        # locally; never connect to the old host or follow a redirect.
+        legacy = {
+            '/geocode/search': '/pelias/v1/search',
+            '/v2/directions/driving-car': '/openrouteservice/v2/directions/driving-car',
+            '/v2/directions/driving-car/geojson': '/openrouteservice/v2/directions/driving-car/geojson',
+        }
+        path = legacy.get(u.path) if u.netloc == 'api.openrouteservice.org' else u.path
+        if (u.scheme != 'https' or u.fragment or
+            u.netloc not in ('api.openrouteservice.org', 'api.heigit.org') or
+            path not in legacy.values()):
+            raise ValueError('routing_host')
+        url = urlunsplit(('https', 'api.heigit.org', path, u.query, ''))
         headers={'Authorization':self.key,'Content-Type':'application/json','User-Agent':'PRIVATE-DRIVE-isolated-QA'}
         opener=build_opener(NoRedirect(),HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where())))
         with opener.open(Request(url,data=body,headers=headers),timeout=8) as response:
@@ -59,7 +70,7 @@ class RoadClient:
             lat,lon=map(float,m.groups())
             if -90<=lat<=90 and -180<=lon<=180:return [lon,lat]
             raise ValueError('coordinates')
-        doc=self.ors_request('https://api.openrouteservice.org/geocode/search?'+urlencode({'text':address,'size':1}))
+        doc=self.ors_request('https://api.heigit.org/pelias/v1/search?'+urlencode({'text':address,'size':1}))
         return doc['features'][0]['geometry']['coordinates']
 
 class ExistingRoutePricing:

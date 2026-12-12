@@ -23,6 +23,8 @@ class Road:
     def geocode(self,label):
         if self.broken:raise OSError('fixture routing outage')
         lat,lon=map(float,label.split(','));return [lon,lat]
+    def locality(self, point):
+        return ''  # This fixture covers non-fixed fares.
     def ors_request(self,url,body):
         if self.broken:raise OSError('fixture routing outage')
         points=json.loads(body)['coordinates'];transfer=points[-1][1]<54.65

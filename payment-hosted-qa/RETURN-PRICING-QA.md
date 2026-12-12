@@ -116,3 +116,15 @@ and finish or reconcile pending Sandbox sessions before reverting. Do not run
 115bde0's fixed-110 webhook against pending orders with other saved amounts.
 Use the existing `PD_PAYMENT_INTEGRATED_QA=0` payment-lab rollback if needed;
 retain additive tables, snapshots and rows. No production switch is authorized.
+
+### 12 December local follow-up: address vs map pin
+
+Base f099eb7. QA adapter derives tariff localities from the server-resolved road
+endpoints, not passenger labels. Locality outage does not issue a cheaper fallback
+quote. Route with an intermediate stop keeps distance pricing. Nine Python unit
+checks and seven browser contracts passed, with fixture transport only. No deploy,
+Telegram sign-in, Stripe calls, SMS, or genuine route run in this follow-up.
+The QA fixture still uses the existing 110/200 EUR constants; this is not approval
+to replace the customer tariff. Verify provider locality and city boundaries on
+the actual QA service and reconcile the customer base price and promotion before
+enabling production payment. Run one fresh end-to-end QA order after that.

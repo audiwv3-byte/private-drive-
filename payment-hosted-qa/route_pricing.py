@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
 import certifi
-from flask import Flask, request, jsonify
+from flask import Flask, g, request, jsonify
 
 ROOT=Path(__file__).resolve().parent.parent
 TARIFFS=('BASE_FARE','RATE_KM','RATE_MIN','MIN_FARE','ROUNDTRIP_FACTOR','DEMAND_MULTIPLIER','EMPTY_RETURN_FACTOR')
@@ -49,6 +49,7 @@ class RoadClient:
         # locally; never connect to the old host or follow a redirect.
         legacy = {
             '/geocode/search': '/pelias/v1/search',
+            '/geocode/reverse': '/pelias/v1/reverse',
             '/v2/directions/driving-car': '/openrouteservice/v2/directions/driving-car',
             '/v2/directions/driving-car/geojson': '/openrouteservice/v2/directions/driving-car/geojson',
         }
@@ -73,6 +74,24 @@ class RoadClient:
         doc=self.ors_request('https://api.heigit.org/pelias/v1/search?'+urlencode({'text':address,'size':1}))
         return doc['features'][0]['geometry']['coordinates']
 
+    def locality(self, point):
+        lon, lat = point
+        query = urlencode({'point.lon': lon, 'point.lat': lat, 'size': 1})
+        doc = self.ors_request('https://api.heigit.org/pelias/v1/reverse?' + query)
+        features = doc['features']
+        if not features:
+            raise RuntimeError('qa_route_locality_unavailable')
+        props = features[0]['properties']
+        country = props.get('country_a')
+        if not isinstance(country, str) or not country:
+            raise RuntimeError('qa_route_locality_unavailable')
+        if country.upper() != 'LTU':
+            return ''
+        locality = props.get('locality')
+        if not locality and props.get('layer') == 'locality':
+            locality = props.get('name')
+        return locality if isinstance(locality, str) else ''
+
 class ExistingRoutePricing:
     def __init__(self,*,road=None):
         shared=dict(Decimal=Decimal,ROUND_HALF_UP=ROUND_HALF_UP,math=math,json=json,re=re)
@@ -95,9 +114,23 @@ class ExistingRoutePricing:
         points_ns=dict(shared);_functions('pd_map_points.py',('read_point','route_address'),points_ns)
         stops_ns=dict(shared);_functions('pd_stops.py',('address','directions'),stops_ns)
         fixed_ns=dict(shared,unicodedata=__import__('unicodedata'));_functions('pd_fixed_prices.py',('city','base'),fixed_ns)
+        def directions(*args):
+            feature, start, end = stops_ns['directions'](*args)
+            g.qa_rate_endpoints = (start, end)
+            return feature, start, end
+
+        def fixed_base(data):
+            if data.get('stop_address') or not hasattr(g, 'qa_rate_endpoints'):
+                return None
+            start, end = g.qa_rate_endpoints
+            del g.qa_rate_endpoints  # Do not retry locality lookups in the legacy error handler.
+            return fixed_ns['base'](dict(data, origin=transport.locality(start),
+                                              destination=transport.locality(end)))
+
         ns=dict(shared,request=request,jsonify=jsonify,auth=lambda:None,core=core,
-            pd_map_points=SimpleNamespace(**points_ns),pd_stops=SimpleNamespace(**stops_ns),
-            pd_fixed_prices=SimpleNamespace(**fixed_ns))
+            pd_map_points=SimpleNamespace(**points_ns),
+            pd_stops=SimpleNamespace(address=stops_ns['address'],directions=directions),
+            pd_fixed_prices=SimpleNamespace(base=fixed_base))
         _functions('miniapp_server.py',('pd_pet_extras','validate_route_data','pd_pet_price','miniapp_service_type',
             'sober_driver_price','with_sober_extra','route'),ns)
         self._route=ns['route'];self._validate=ns['validate_route_data'];self.app=Flask('existing-qa-calculator')

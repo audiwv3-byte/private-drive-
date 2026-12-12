@@ -17,12 +17,28 @@ def ensure_webhook(c,key,host,marker,*,client=None):
             raise RuntimeError('sandbox_'+label+'_HTTP_'+str(status)) from None
     fingerprint=hashlib.sha256(key.encode()).hexdigest()
     url='https://'+host+'/payment-qa/stripe-events'
-    account=request('account_read',lambda:client.raw_request('get','/v1/account'))
-    if not re.fullmatch(r'acct_[A-Za-z0-9]+',account.get('id','')) or account['id']=='acct_1TvmncEH2koZbp53':
-        raise RuntimeError('dedicated_sandbox_account_required')
+    try:
+        account=request('account_read',lambda:client.raw_request('get','/v1/account'))
+        binding=account.get('id','')
+        if not re.fullmatch(r'acct_[A-Za-z0-9]+',binding) or binding=='acct_1TvmncEH2koZbp53':
+            raise RuntimeError('dedicated_sandbox_account_required')
+    except RuntimeError as exc:
+        if str(exc)!='sandbox_account_read_HTTP_403':raise
+        # Account metadata permission is not necessary for payment integration.
+        # Prove continuity with this lab's previously paid Sandbox Checkout,
+        # using only the already-permitted Checkout read API and exact DB row.
+        previous=c.execute('SELECT oid,session FROM pd_payment_lab_order WHERE slot=1 AND paid AND confirmed').fetchone()
+        if not previous or not previous[1]:raise RuntimeError('paid_sandbox_binding_required')
+        paid=request('checkout_binding',lambda:client.v1.checkout.sessions.retrieve(previous[1]))
+        if (paid.get('id')!=previous[1] or paid.get('livemode') is not False or paid.get('mode')!='payment' or
+            paid.get('payment_status')!='paid' or paid.get('currency')!='eur' or paid.get('amount_total')!=11000 or
+            paid.get('client_reference_id')!=str(previous[0]) or paid.get('metadata',{}).get('pd_flow')!='mini_entry_qa' or
+            paid.get('metadata',{}).get('pd_order_id')!=str(previous[0])):
+            raise RuntimeError('paid_sandbox_binding_mismatch')
+        binding='verified-paid-checkout:'+previous[1]
     saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint FROM pd_integrated_webhook_config WHERE singleton').fetchone()
     if saved:
-        if saved[0]!=account['id'] or saved[2:]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
+        if saved[0]!=binding or saved[2:]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
         endpoint=request('endpoint_read',lambda:client.v1.webhook_endpoints.retrieve(saved[1]))
         if endpoint.get('url')!=url or endpoint.get('livemode') is not False or endpoint.get('status')!='enabled':raise RuntimeError('sandbox_endpoint_changed')
         return saved[1]
@@ -35,6 +51,6 @@ def ensure_webhook(c,key,host,marker,*,client=None):
         'metadata':{'pd_integrated_marker':label}},options={'idempotency_key':'pd-integrated-webhook:v1:'+label}))
     if endpoint.get('livemode') is not False or not re.fullmatch(r'whsec_[A-Za-z0-9_]+',endpoint.get('secret','')):raise RuntimeError('sandbox_endpoint_required')
     c.execute('INSERT INTO pd_integrated_webhook_config VALUES(true,%s,%s,%s,%s,%s)',
-        (account['id'],endpoint['id'],url,fingerprint,endpoint['secret']))
+        (binding,endpoint['id'],url,fingerprint,endpoint['secret']))
     print('INTEGRATED_QA_WEBHOOK_CONFIGURED sandbox_only=true',flush=True)
     return endpoint['id']

@@ -81,8 +81,9 @@ if __name__=='__main__':
             'bootstrap_connection_mismatch','existing_marker_mismatch','role_exists_without_verified_database',
             'schema_destination_mismatch','restricted_runtime_mismatch','overprivileged_runtime',
             'sandbox_binding_required','dedicated_sandbox_account_required','sandbox_binding_changed',
-            'sandbox_endpoint_changed','sandbox_endpoint_recovery_required','sandbox_endpoint_required'}
-        safe_reason=str(exc) in allowed or re.fullmatch(r'sandbox_(?:account_read|endpoint_read|endpoint_list|endpoint_create)_HTTP_[0-9]{1,3}',str(exc))
+            'sandbox_endpoint_changed','sandbox_endpoint_recovery_required','sandbox_endpoint_required',
+            'paid_sandbox_binding_required','paid_sandbox_binding_mismatch'}
+        safe_reason=str(exc) in allowed or re.fullmatch(r'sandbox_(?:account_read|endpoint_read|endpoint_list|endpoint_create|checkout_binding)_HTTP_[0-9]{1,3}',str(exc))
         reason=str(exc) if type(exc) is RuntimeError and safe_reason else type(exc).__name__
         status=getattr(exc,'http_status',None)
         if type(status) is int:reason+='_HTTP_'+str(status)

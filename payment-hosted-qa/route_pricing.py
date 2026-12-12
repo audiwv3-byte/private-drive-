@@ -15,10 +15,10 @@ from flask import Flask, g, request, jsonify
 
 ROOT=Path(__file__).resolve().parent.parent
 TARIFFS=('BASE_FARE','RATE_KM','RATE_MIN','MIN_FARE','ROUNDTRIP_FACTOR','DEMAND_MULTIPLIER','EMPTY_RETURN_FACTOR')
-# Public terminal POI resolved by the same server-side routing provider as address search.
-# The separate airport reference point only bounds the lookup (Lithuania AIP EYVI AD 2.2).
+# Passenger terminal, Rodunios kelias 2 (contractor terminal project map, not runway ARP).
+# Keep the named quick-pick route and its tariff tied to the same public landmark.
 VNO_TERMINAL='Vilnius Airport (VNO)'
-VNO_REFERENCE=(25.287778,54.636944)
+VNO_TERMINAL_POINT=(25.280294,54.642700)
 VNO_MATCH_METRES=250
 FIELDS=('ride_service','origin','destination','origin_coordinates','destination_coordinates','stop_address','roundtrip','extras')
 
@@ -134,8 +134,13 @@ class ExistingRoutePricing:
         if not set(TARIFFS)<=core_ns.keys():raise RuntimeError('pricing_source_changed')
         transport=road or RoadClient(os.getenv('PD_STAGING_ORS_API_KEY',''))
         self._transport=transport
+        def geocode(address):
+            # Explicit map coordinates have already replaced the display label.
+            if address.strip().casefold()==VNO_TERMINAL.casefold():
+                return list(VNO_TERMINAL_POINT)
+            return transport.geocode(address)
         core=SimpleNamespace(quote=core_ns['quote'],duration_display=core_ns['duration_display'],
-            geocode=transport.geocode,ors_request=transport.ors_request,LOG=logging.getLogger('qa-route'))
+            geocode=geocode,ors_request=transport.ors_request,LOG=logging.getLogger('qa-route'))
         points_ns=dict(shared);_functions('pd_map_points.py',('read_point','route_address'),points_ns)
         self._read_point=points_ns['read_point']
         stops_ns=dict(shared);_functions('pd_stops.py',('address','directions'),stops_ns)
@@ -150,18 +155,19 @@ class ExistingRoutePricing:
                 return None
             start, end = g.qa_rate_endpoints
             del g.qa_rate_endpoints  # Do not retry locality lookups in the legacy error handler.
+            direct_transfer=data['ride_service']=='transfer' and not data.get('roundtrip')
+            if direct_transfer:
+                at_start=distance_metres(start,VNO_TERMINAL_POINT)<=VNO_MATCH_METRES
+                at_end=distance_metres(end,VNO_TERMINAL_POINT)<=VNO_MATCH_METRES
+                if at_start!=at_end:
+                    # The airport's own reverse geocode may say Naujininkai or have no locality.
+                    # Only the city-side endpoint needs that provider's Vilnius locality.
+                    if fixed_ns['city'](transport.locality(end if at_start else start))=='vilnius':
+                        return '40.00'
             origin=transport.locality(start)
             destination=transport.locality(end)
-            pair=(fixed_ns['city'](origin),fixed_ns['city'](destination))
-            if data['ride_service']=='transfer' and not data.get('roundtrip'):
-                if pair==('vilnius','kaunas'):
-                    return '120.00'
-                if pair==('vilnius','vilnius') and min(distance_metres(p,VNO_REFERENCE) for p in (start,end))<=2000:
-                    terminal=transport.geocode(VNO_TERMINAL)
-                    if distance_metres(terminal,VNO_REFERENCE)>2000:
-                        raise RuntimeError('qa_vno_terminal_unavailable')
-                    if (distance_metres(start,terminal)<=VNO_MATCH_METRES)!=(distance_metres(end,terminal)<=VNO_MATCH_METRES):
-                        return '40.00'
+            if direct_transfer and (fixed_ns['city'](origin),fixed_ns['city'](destination))==('vilnius','kaunas'):
+                return '120.00'
             return fixed_ns['base'](dict(data,origin=origin,destination=destination))
 
         ns=dict(shared,request=request,jsonify=jsonify,auth=lambda:None,core=core,

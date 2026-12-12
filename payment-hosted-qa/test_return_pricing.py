@@ -84,7 +84,7 @@ class Contracts(unittest.TestCase):
     def test_control_airport_order_keeps_40_through_checkout_webhook_and_return(self):
         from route_pricing import VNO_TERMINAL
         terminal=[25.2805,54.6430]
-        self.road.locality=lambda point:'Vilnius'
+        self.road.locality=lambda point:'Naujininkai' if point==terminal else 'Vilnius'
         default_geocode=self.road.geocode
         self.road.geocode=lambda label:terminal if label==VNO_TERMINAL else default_geocode(label)
         route=dict(CITY,ride_service='transfer',destination='Airport pin',destination_coordinates=terminal)

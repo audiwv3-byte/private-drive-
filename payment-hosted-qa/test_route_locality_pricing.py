@@ -2,12 +2,12 @@
 import json
 import unittest
 
-from route_pricing import ExistingRoutePricing, RoadClient, VNO_TERMINAL
+from route_pricing import ExistingRoutePricing, RoadClient, VNO_TERMINAL, VNO_TERMINAL_POINT
 
 VILNIUS = [25.2797, 54.6872]
 KAUNAS = [23.9036, 54.8985]
 TRAKAI = [24.934, 54.638]
-VNO = [25.2805, 54.6430]
+VNO = list(VNO_TERMINAL_POINT)
 OUTSIDE_VNO = [25.2805, 54.6505]
 
 class RoadFixture:
@@ -35,7 +35,9 @@ class RoadFixture:
         self.lookups.append(point)
         if self.unavailable:
             raise OSError('fixture locality unavailable')
-        if point in (VILNIUS,VNO,OUTSIDE_VNO):
+        if point==VNO:
+            return 'Naujininkai'
+        if point in (VILNIUS,OUTSIDE_VNO):
             return 'Vilnius'
         if point == KAUNAS:
             return 'Kaunas'
@@ -93,13 +95,17 @@ class LocalityPricing(unittest.TestCase):
             with self.subTest(override=override):
                 self.assertNotEqual(self.pricing.calculate(dict(route,**override))['cents'],4000)
 
-    def test_wrong_airport_geocoder_result_fails_closed(self):
+    def test_canonical_airport_is_routed_to_terminal_even_if_provider_search_would_miss(self):
         standard=self.road.geocode
         self.road.geocode=lambda label:TRAKAI if label==VNO_TERMINAL else standard(label)
-        route=dict(self.pins,destination='Point near airport',destination_coordinates=VNO)
-        with self.assertLogs('qa-route',level='ERROR'):
-            with self.assertRaisesRegex(RuntimeError,'route_quote_unavailable'):
-                self.pricing.calculate(route)
+        out=self.pricing.calculate(dict(origin='Vilnius station',destination=VNO_TERMINAL))
+        self.assertEqual(out['road_coordinates'][-1],VNO)
+        self.assertEqual(out['cents'],4000)
+
+    def test_airport_fare_requires_other_point_to_be_in_vilnius(self):
+        quote=self.pricing.calculate(dict(origin='Point A',destination='Point B',
+           origin_coordinates=TRAKAI,destination_coordinates=VNO))
+        self.assertNotEqual(quote['cents'],4000)
 
     def test_reverse_transport_uses_provider_locality_without_address_label(self):
         road = RoadClient('fixture')

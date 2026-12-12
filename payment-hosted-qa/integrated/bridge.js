@@ -4,7 +4,8 @@
  let csrf='',ready=false,lastPayload=null,lastCreated=null,lastQuote=null,resuming=false,resumedStart='';
  const nativeFetch=window.fetch.bind(window);
  const urls=new Map();
- const qaDebug=new URLSearchParams(location.search).get('qa_debug')==='1';
+ const qaDebug=new URLSearchParams(location.search).get('qa_debug')==='1'||
+  new URLSearchParams(proof).get('start_param')==='qa_debug';
  window.fetch=async function(input,options){
   const path=typeof input==='string'?new URL(input,location.href).pathname:'';
   if(path==='/api/order'&&options?.method==='POST'){
@@ -26,7 +27,7 @@
   const r=await nativeFetch(path,{method:body===undefined?'GET':'POST',headers,credentials:'same-origin',body:body===undefined?undefined:JSON.stringify(body)});
   const data=await r.json();if(!r.ok)throw Error(data.error||'QA request failed');return data;
  }
- async function switchRole(role){const d=await req('/integrated/session',{role});csrf=d.csrf;location.assign(d.url);}
+ async function switchRole(role){const d=await req('/integrated/session',{role});csrf=d.csrf;location.assign(d.url+(qaDebug&&role==='passenger'?'?qa_debug=1':''));}
  function button(text,action){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=action;return b;}
  async function init(){
   try{

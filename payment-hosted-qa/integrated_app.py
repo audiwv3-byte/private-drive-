@@ -163,18 +163,23 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
     def controls():
         identify();return jsonify(accepting=True,payments=['bank'],ready_payments={'bank':True},payment_mode='sandbox',
             settings={'booking':True,'transfer':True,'taxi':True,'bank':True,'cash':False,'crypto':False})
+    @app.post('/api/register')
+    def register_fixture():
+        identify();p=request.get_json(silent=True)
+        if p!={'name':'QA Passenger','phone':'+12025550101'}:raise Rejected('synthetic_profile_required',400)
+        return jsonify(ok=True,registered=True,name='QA Passenger',phone='+12025550101')
     @app.get('/api/payment-methods')
     def methods():identify();return jsonify(methods=['Банковский перевод'],payments=['bank'],payment_mode='sandbox',sandbox_only=True)
     @app.post('/api/route')
     def quote():
         identify();d=request.get_json(silent=True) or {}
-        if (d.get('origin'),d.get('destination'))!=('Вильнюс','Каунас'):return jsonify(available=False,qa=True)
+        if (d.get('origin'),d.get('destination')) not in (('Вильнюс','Каунас'),('Vilnius','Kaunas')):return jsonify(available=False,qa=True)
         return jsonify(available=True,price=110,base_price=110,km=100,time_text='60 мин',qa=True,quote_source='fixed-synthetic-qa-fare')
     @app.post('/api/order')
     def order():
         uid=identify();p=request.get_json(silent=True)
         allowed={'request_key','ride_service','origin','destination','trip_date','trip_time','roundtrip','passengers','luggage','details','extras','payment_method','stop_address','stops','origin_coordinates','destination_coordinates'}
-        if not isinstance(p,dict) or set(p)-allowed or (p.get('origin'),p.get('destination'))!=('Вильнюс','Каунас') or p.get('ride_service') not in ('transfer','taxi'):
+        if not isinstance(p,dict) or set(p)-allowed or (p.get('origin'),p.get('destination')) not in (('Вильнюс','Каунас'),('Vilnius','Kaunas')) or p.get('ride_service') not in ('transfer','taxi'):
             raise Rejected('fixed_synthetic_route_required',400)
         try:
             if not re.fullmatch(r'[A-Za-z0-9_-]{16,80}',p.get('request_key','')):raise ValueError()

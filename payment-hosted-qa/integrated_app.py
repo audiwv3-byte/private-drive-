@@ -139,6 +139,10 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
             webhook_required=True,payment_poll_can_settle=False,sms=False,notifications=False,candidate_sha256=CANDIDATE)
     @app.get('/payment-qa/')
     def page():
+        # Older Checkout sessions returned here without an order locator.
+        # Keep their URLs usable, without guessing or creating a trip.
+        if request.args.get('payment') in ('return','cancel'):
+            return return_page()
         lang=pd_languages.language()
         text=render_template_string((MEDIA/'candidate.html').read_text(encoding='utf-8'),pd_lang=lang,
             pd_ui=pd_languages.UI.get(lang,{}),about_text=about[lang],about_lang=lang)
@@ -149,7 +153,7 @@ def create_integrated(host,tester,tx,key,marker,webhook_secret,*,provider=None,v
     def return_page():
         # Public generic handoff only. Never read or mutate an order here.
         state=request.args.get('state','')
-        if not re.fullmatch(r'trip_[A-Za-z0-9_-]{32}',state):raise Rejected('invalid_return_locator',400)
+        if not re.fullmatch(r'trip_[A-Za-z0-9_-]{32}',state):state='trips'
         link='https://t.me/Privatdraivbot/paymentqa?startapp='+state
         return Response('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Вернуться к поездке · PRIVATE DRIVE</title><link rel="stylesheet" href="/assets/pd-black-gold.css">'

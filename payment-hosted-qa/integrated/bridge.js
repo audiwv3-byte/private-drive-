@@ -55,21 +55,36 @@
   }catch(e){const p=document.createElement('p');p.setAttribute('role','alert');p.textContent='QA: '+e.message;document.body.prepend(p);}
  }
  function pendingTrip(){try{return JSON.parse(sessionStorage.getItem('pdQaPaymentTrip')||'null');}catch(_){return null;}}
+ async function openTrips(){
+  document.getElementById('pdTripStatusQA')?.close();
+  if(typeof window.go!=='function')throw Error('Экран поездок ещё загружается. Откройте «Поездки».');
+  window.go(8);
+ }
  async function resumeTrip(){
   if(resuming||!ready||!location.pathname.startsWith('/payment-qa/'))return;
   const start=new URLSearchParams(proof).get('start_param')||'';
-  const pending=pendingTrip();const freshStart=/^trip_[A-Za-z0-9_-]{32}$/.test(start)&&start!==resumedStart;
+  const pending=pendingTrip();const freshStart=!!start&&start!==resumedStart;
   if(!freshStart&&!pending?.order_id)return;
   resuming=true;
   try{
+   // A generic/old/unknown return opens the owner's list, never a new order.
+   if(freshStart&&!/^trip_[A-Za-z0-9_-]{32}$/.test(start)){
+    await openTrips();resumedStart=start;
+    try{sessionStorage.removeItem('pdQaPaymentTrip');}catch(_){}
+    return;
+   }
    const data=freshStart?await req('/integrated/resume',{start_param:start}):
     await req('/qa/orders/by-uuid/'+encodeURIComponent(pending.order_id));
    hook();if(typeof window.pdOpenTripProgress!=='function')throw Error('Экран поездки ещё загружается. Откройте «Поездки».');
-   if(!document.getElementById('pdTripStatusQA')?.open)await window.pdOpenTripProgress(data.order.id);
+   // A previous card must not mask the order selected by the signed return.
+   document.getElementById('pdTripStatusQA')?.close();
+   await window.pdOpenTripProgress(data.order.id);
    resumedStart=start;try{sessionStorage.removeItem('pdQaPaymentTrip');}catch(_){}
   }catch(e){
+   resumedStart=start;try{sessionStorage.removeItem('pdQaPaymentTrip');}catch(_){}
+   await openTrips();
    const notice=document.getElementById('pdQaReturnNotice')||document.createElement('p');notice.id='pdQaReturnNotice';notice.setAttribute('role','alert');
-   notice.textContent=e.message;document.body.append(notice);
+   notice.textContent='Не удалось открыть эту поездку. Показаны только ваши поездки.';document.body.append(notice);
   }finally{resuming=false;}
  }
  tg?.onEvent?.('activated',()=>resumeTrip());

@@ -59,6 +59,14 @@ def provision(env):
                 c.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(OWNER)))
                 c.execute(Path(__file__).with_name('schema.sql').read_text())
                 c.execute('INSERT INTO public.pd_payment_lab_marker VALUES(true,%s,%s,%s)',marker)
+        if env.get('PD_PAYMENT_INTEGRATED_QA')=='1':
+            with psycopg.connect(admin(DATABASE)) as c:
+                if c.execute(guard).fetchone()!=(DATABASE,ADMIN,True) or c.execute(get_marker).fetchone()!=marker:
+                    raise RuntimeError('existing_marker_mismatch')
+                c.execute(sql.SQL('SET ROLE {}').format(sql.Identifier(OWNER)))
+                c.execute(Path(__file__).with_name('integrated_schema.sql').read_text())
+                from integrated_webhook import ensure_webhook
+                ensure_webhook(c,env['PD_PAYMENT_STRIPE_TEST_KEY'],env['RENDER_EXTERNAL_HOSTNAME'],marker[0])
         with psycopg.connect(runtime) as c:
             if c.execute(guard).fetchone()!=(DATABASE,RUNTIME,True) or c.execute(get_marker).fetchone()!=marker:
                 raise RuntimeError('restricted_runtime_mismatch')
@@ -71,8 +79,12 @@ if __name__=='__main__':
     except Exception as exc:
         allowed={'qa_flags','wrong_hostname','qa_cluster_binding_mismatch','dedicated_generated_config_missing',
             'bootstrap_connection_mismatch','existing_marker_mismatch','role_exists_without_verified_database',
-            'schema_destination_mismatch','restricted_runtime_mismatch','overprivileged_runtime'}
+            'schema_destination_mismatch','restricted_runtime_mismatch','overprivileged_runtime',
+            'sandbox_binding_required','dedicated_sandbox_account_required','sandbox_binding_changed',
+            'sandbox_endpoint_changed','sandbox_endpoint_recovery_required','sandbox_endpoint_required'}
         reason=str(exc) if type(exc) is RuntimeError and str(exc) in allowed else type(exc).__name__
+        status=getattr(exc,'http_status',None)
+        if type(status) is int:reason+='_HTTP_'+str(status)
         print('PAYMENT_QA_BOOTSTRAP_BLOCKED '+reason,file=sys.stderr)
         raise SystemExit(1) from None
     os.environ.pop('PD_PAYMENT_BOOTSTRAP_DATABASE_URL',None)

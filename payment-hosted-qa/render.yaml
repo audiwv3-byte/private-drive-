@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     region: frankfurt
-    branch: qa/mini-payment-hosted-20261211
+    branch: qa/mini-integrated-trip-20261212
     autoDeployTrigger: 'off'
     buildCommand: python -m pip install -r payment-hosted-qa/requirements.txt
     startCommand: python payment-hosted-qa/bootstrap.py
@@ -24,6 +24,8 @@ services:
         generateValue: true
       - key: PD_PAYMENT_STRIPE_TEST_KEY
         sync: false
+      - key: PD_PAYMENT_INTEGRATED_QA
+        value: '1'
       - key: PD_PAYMENT_BOOTSTRAP_DATABASE_URL
         fromDatabase:
           name: private-drive-test-db

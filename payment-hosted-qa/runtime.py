@@ -69,6 +69,12 @@ def make_application(env):
             if c.execute('SELECT instance,bot_id,tester FROM public.pd_payment_lab_marker WHERE singleton').fetchone()!=(marker,BOT,tester):
                 raise RuntimeError('qa_marker')
             yield c
+    if env.get('PD_PAYMENT_INTEGRATED_QA')=='1':
+        from integrated_app import create_integrated
+        with tx() as c:
+            binding=c.execute('SELECT signing_secret FROM pd_integrated_webhook_config WHERE singleton').fetchone()
+        if not binding:raise RuntimeError('integrated_webhook_required')
+        return create_integrated(host,tester,tx,key,marker,binding[0])
     return app_for(host,tester,tx,StripeSandbox(key),test_key=key)
 
 def create():

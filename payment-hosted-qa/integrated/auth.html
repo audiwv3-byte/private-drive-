@@ -1,0 +1,31 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRIVATE DRIVE — {{ title }}</title>
+<link rel="stylesheet" href="/assets/pd-black-gold.css">
+<style>
+*{box-sizing:border-box}
+body{background:var(--pd-black,#100e0b);color:var(--pd-ink,#f7efe1);font:16px/1.5 system-ui;margin:0;display:grid;min-height:100vh;place-items:center;padding:16px}
+main{width:min(430px,100%);padding:clamp(18px,5vw,28px);background:var(--pd-surface,#1c1711);border:1px solid var(--pd-border,#77592f);border-radius:16px}
+h1,h2{color:var(--pd-gold,#edca82)}
+input,button{display:block;width:100%;padding:12px;margin:10px 0 16px;border-radius:8px;font:inherit;min-height:46px}
+button{background:var(--pd-light,#edca82);color:#21170b;border:0;font-weight:700;cursor:pointer}
+input{background:var(--pd-field,#16120d);color:inherit;border:1px solid var(--pd-border,#77592f)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--pd-gold-strong,#ffdfa0);outline-offset:3px}
+a{color:var(--pd-gold,#edca82)}
+small{color:var(--pd-muted,#c7b79e)}
+</style>
+<main><img src="/pd-logo-transparent.png" alt="PRIVATE DRIVE — логотип PD с автомобилем" width="112" height="112" style="display:block;width:112px;height:112px;max-width:100%;aspect-ratio:1;object-fit:contain;margin:0 auto 14px;border-radius:14px"><h1 style="text-align:center">PRIVATE DRIVE</h1><h2>{{ title }}</h2>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if registered %}<p role="status">Пароль создан. Теперь войди в диспетчерскую.</p>{% endif %}
+{% if ready %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if registration %}<label for="invite">{{ 'Код восстановления' if recovery else 'Код приглашения' }}</label>
+<input id="invite" name="invite" required maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false">
+{% endif %}<label for="password">Пароль</label>
+<input id="password" type="password" name="password" autocomplete="{{ 'new-password' if registration else 'current-password' }}" required maxlength="{{ 128 if registration else 512 }}" {% if registration %}minlength="12"{% endif %}>
+{% if registration %}<label for="confirmation">Повтори пароль</label>
+<input id="confirmation" type="password" name="confirmation" autocomplete="new-password" required minlength="12" maxlength="128">
+{% endif %}<button>{{ 'Сохранить новый пароль' if recovery else ('Создать пароль' if registration else 'Войти') }}</button></form>
+{% endif %}
+{% if registration %}<a href="/dispatch/login">Войти в диспетчерскую</a>
+{% else %}<a href="/dispatch/register">Регистрация по приглашению</a> · <a href="/dispatch/recover">Восстановить пароль</a>{% endif %}
+</main></html>

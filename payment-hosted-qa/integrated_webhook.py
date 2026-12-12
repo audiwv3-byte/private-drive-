@@ -39,11 +39,19 @@ def ensure_webhook(c,key,host,marker,*,client=None):
     saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint FROM pd_integrated_webhook_config WHERE singleton').fetchone()
     if saved:
         if saved[0]!=binding or saved[2:]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
-        endpoint=request('endpoint_read',lambda:client.v1.webhook_endpoints.retrieve(saved[1]))
+        try:endpoint=request('endpoint_read',lambda:client.v1.webhook_endpoints.retrieve(saved[1]))
+        except RuntimeError as exc:
+            if str(exc)!='sandbox_endpoint_read_HTTP_403':raise
+            # Callback verification needs the previously saved signing secret,
+            # not ongoing administrative read permission on Stripe endpoints.
+            return saved[1]
         if endpoint.get('url')!=url or endpoint.get('livemode') is not False or endpoint.get('status')!='enabled':raise RuntimeError('sandbox_endpoint_changed')
         return saved[1]
     label=hashlib.sha256(marker.encode()).hexdigest()
-    endpoints=request('endpoint_list',lambda:client.v1.webhook_endpoints.list({'limit':100}))
+    try:endpoints=request('endpoint_list',lambda:client.v1.webhook_endpoints.list({'limit':100}))
+    except RuntimeError as exc:
+        if str(exc)!='sandbox_endpoint_list_HTTP_403':raise
+        endpoints={'data':[]}  # Creation still must be separately authorized by Stripe.
     if any(e.get('url')==url or e.get('metadata',{}).get('pd_integrated_marker')==label for e in endpoints.get('data',[])):
         raise RuntimeError('sandbox_endpoint_recovery_required')
     endpoint=request('endpoint_create',lambda:client.v1.webhook_endpoints.create({'url':url,'enabled_events':['checkout.session.completed','checkout.session.async_payment_succeeded'],

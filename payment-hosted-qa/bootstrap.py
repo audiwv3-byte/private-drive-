@@ -73,6 +73,11 @@ def provision(env):
                 raise RuntimeError('restricted_runtime_mismatch')
             if c.execute("SELECT has_table_privilege(current_user,'public.pd_payment_lab_marker','UPDATE'), has_table_privilege(current_user,'public.pd_payment_lab_order','DELETE')").fetchone()!=(False,False):
                 raise RuntimeError('overprivileged_runtime')
+            previous=c.execute('SELECT oid,session FROM public.pd_payment_lab_order WHERE slot=1 AND paid AND confirmed').fetchone()
+            if previous and re.fullmatch(r'cs_test_[A-Za-z0-9_]{8,190}',previous[1] or ''):
+                # Synthetic object identifiers only, after DB/role/TLS/marker checks.
+                # No credentials, Checkout URL, identity proof or personal data.
+                print('PAYMENT_QA_PRIOR_PAID_BINDING order='+str(previous[0])+' session='+previous[1],flush=True)
     return runtime
 
 if __name__=='__main__':

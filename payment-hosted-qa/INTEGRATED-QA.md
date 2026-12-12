@@ -80,8 +80,16 @@ Observed on 2026-12-12: `PAYMENT_QA_BOOTSTRAP_BLOCKED sandbox_endpoint_create_HT
 The API key is left unchanged. Account-read and endpoint-inventory permissions are
 not required; the actual endpoint-create denial is not bypassed.
 
-The owner must register a snapshot webhook in existing isolated Sandbox
-`acct_1UlZtGAXyceVVRwO`, not the working account, with URL
+Sandbox identity is not yet verified. The older local CLI profile names
+`acct_1UlZtGAXyceVVRwO`; the available Dashboard session instead names
+PRIVATE DRIVE Mini Payment QA (`acct_1Ulc63CvVfDqN6ba`). Neither this document
+nor the Dashboard title proves which Sandbox the deployed QA key uses.
+First match the paid Checkout Session from the marker-checked QA database to
+its object/event in that Sandbox, or have the key's owner confirm the binding.
+Do not register or change a webhook until that match is proven.
+
+After verification, inspect existing snapshot webhooks for the exact URL before
+creating one in the verified Sandbox, with URL
 `https://private-drive-mini-payment-qa-21im.onrender.com/payment-qa/stripe-events`
 and events `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
 In this QA service's Environment page, save `PD_PAYMENT_MANUAL_WEBHOOK_ID` (the `we_`

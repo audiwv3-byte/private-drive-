@@ -107,17 +107,20 @@ class IntegrationContract(unittest.TestCase):
             def retrieve(self,ref):return Result({'id':ref,'url':'https://'+HOST+'/payment-qa/stripe-events','livemode':False,'status':'enabled'})
         endpoints=Endpoints()
         client=SimpleNamespace(v1=SimpleNamespace(webhook_endpoints=endpoints),raw_request=lambda *a:Result({'id':'acct_isolatedFixture'}))
+        manual=dict(manual_id='we_fixtureOnly',manual_secret='whsec_fixtureOnlyTest')
         with psycopg.connect(DSN) as c:
             c.execute('DELETE FROM pd_integrated_webhook_config')
-            self.assertEqual(ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=client),'we_fixtureOnly')
-            self.assertEqual(ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=client),'we_fixtureOnly')
-            self.assertEqual(len(endpoints.created),1)
+            self.assertEqual(ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=client,**manual),'we_fixtureOnly')
+            self.assertEqual(ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=client,**manual),'we_fixtureOnly')
+            self.assertEqual(len(endpoints.created),0)
+            import hashlib
+            self.assertEqual(c.execute('SELECT signing_secret_fingerprint FROM pd_integrated_webhook_config').fetchone()[0],hashlib.sha256(manual['manual_secret'].encode()).hexdigest())
             wrong=SimpleNamespace(v1=client.v1,raw_request=lambda *a:Result({'id':'acct_1TvmncEH2koZbp53'}))
             with self.assertRaisesRegex(RuntimeError,'dedicated_sandbox_account_required'):
-                ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=wrong)
+                ensure_webhook(c,'sk_test_existingFixture',HOST,'m'*48,client=wrong,**manual)
             with self.assertRaisesRegex(RuntimeError,'sandbox_binding_required'):
-                ensure_webhook(c,'sk_live_forbiddenFixture',HOST,'m'*48,client=client)
-            self.assertEqual(len(endpoints.created),1)
+                ensure_webhook(c,'sk_live_forbiddenFixture',HOST,'m'*48,client=client,**manual)
+            self.assertEqual(len(endpoints.created),0)
             c.execute('DELETE FROM pd_integrated_webhook_config')
 
 if __name__=='__main__':unittest.main()

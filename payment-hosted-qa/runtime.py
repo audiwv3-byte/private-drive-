@@ -1,5 +1,5 @@
 """Runtime for a distinct, pre-provisioned QA logical PostgreSQL database."""
-import json,os,re
+import json,os,re,hashlib,hmac
 from contextlib import contextmanager
 from urllib.request import Request,urlopen,build_opener,HTTPRedirectHandler
 from urllib.parse import urlencode
@@ -72,9 +72,13 @@ def make_application(env):
     if env.get('PD_PAYMENT_INTEGRATED_QA')=='1':
         from integrated_app import create_integrated
         with tx() as c:
-            binding=c.execute('SELECT signing_secret FROM pd_integrated_webhook_config WHERE singleton').fetchone()
-        if not binding:raise RuntimeError('integrated_webhook_required')
-        return create_integrated(host,tester,tx,key,marker,binding[0])
+            binding=c.execute('SELECT endpoint_id,signing_secret_fingerprint FROM pd_integrated_webhook_config WHERE singleton').fetchone()
+        secret=env.get('PD_PAYMENT_MANUAL_WEBHOOK_SECRET','')
+        if (not binding or binding[0]!=env.get('PD_PAYMENT_MANUAL_WEBHOOK_ID') or
+            not re.fullmatch(r'whsec_[A-Za-z0-9_]+',secret) or
+            not hmac.compare_digest(binding[1],hashlib.sha256(secret.encode()).hexdigest())):
+            raise RuntimeError('integrated_webhook_required')
+        return create_integrated(host,tester,tx,key,marker,secret)
     return app_for(host,tester,tx,StripeSandbox(key),test_key=key)
 
 def create():

@@ -97,8 +97,6 @@ if __name__=='__main__':
         raise SystemExit(1) from None
     os.environ.pop('PD_PAYMENT_BOOTSTRAP_DATABASE_URL',None)
     os.environ.pop('PD_PAYMENT_RUNTIME_PASSWORD',None)
-    os.environ.pop('PD_PAYMENT_MANUAL_WEBHOOK_ID',None)
-    os.environ.pop('PD_PAYMENT_MANUAL_WEBHOOK_SECRET',None)
     port=os.getenv('PORT','10000')
     if not port.isdecimal() or not 1024<int(port)<65536:raise SystemExit('invalid_port')
     os.execvp('gunicorn',['gunicorn','--chdir','payment-hosted-qa','--workers','1','--threads','4','--bind','0.0.0.0:'+port,'--access-logfile','/dev/null','runtime:create()'])

@@ -1,7 +1,7 @@
 """Use the already configured test key in-place. Never read or rotate live keys.
 
-The endpoint signing secret is stored only in the dedicated QA DB; HTTP runtime
-may SELECT it, but cannot change that configuration. No secret is logged.
+The endpoint signing secret stays in protected Render environment settings.
+Only its fingerprint is persisted in the QA DB. No secret is logged.
 """
 import hashlib,re,hmac
 from hosted_app import HOST
@@ -20,6 +20,8 @@ def ensure_webhook(c,key,host,marker,*,client=None,manual_id='',manual_secret=''
     manual=bool(manual_id or manual_secret)
     if manual and (not re.fullmatch(r'we_[A-Za-z0-9]+',manual_id) or not re.fullmatch(r'whsec_[A-Za-z0-9_]+',manual_secret)):
         raise RuntimeError('manual_webhook_configuration_required')
+    if not manual:raise RuntimeError('manual_webhook_configuration_required')
+    secret_fingerprint=hashlib.sha256(manual_secret.encode()).hexdigest()
     try:
         account=request('account_read',lambda:client.raw_request('get','/v1/account'))
         binding=account.get('id','')
@@ -39,39 +41,14 @@ def ensure_webhook(c,key,host,marker,*,client=None,manual_id='',manual_secret=''
             paid.get('metadata',{}).get('pd_order_id')!=str(previous[0])):
             raise RuntimeError('paid_sandbox_binding_mismatch')
         binding='verified-paid-checkout:'+previous[1]
-    saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint,signing_secret FROM pd_integrated_webhook_config WHERE singleton').fetchone()
+    saved=c.execute('SELECT account_id,endpoint_id,endpoint_url,key_fingerprint,signing_secret_fingerprint FROM pd_integrated_webhook_config WHERE singleton').fetchone()
     if saved:
         if saved[0]!=binding or saved[2:4]!=(url,fingerprint):raise RuntimeError('sandbox_binding_changed')
-        if manual:
-            if saved[1]!=manual_id or not hmac.compare_digest(saved[4],manual_secret):raise RuntimeError('sandbox_binding_changed')
-            return saved[1]
-        try:endpoint=request('endpoint_read',lambda:client.v1.webhook_endpoints.retrieve(saved[1]))
-        except RuntimeError as exc:
-            if str(exc)!='sandbox_endpoint_read_HTTP_403':raise
-            # Callback verification needs the previously saved signing secret,
-            # not ongoing administrative read permission on Stripe endpoints.
-            return saved[1]
-        if endpoint.get('url')!=url or endpoint.get('livemode') is not False or endpoint.get('status')!='enabled':raise RuntimeError('sandbox_endpoint_changed')
+        if saved[1]!=manual_id or not hmac.compare_digest(saved[4],secret_fingerprint):raise RuntimeError('sandbox_binding_changed')
         return saved[1]
-    label=hashlib.sha256(marker.encode()).hexdigest()
-    if manual:
-        # This binds owner-provided configuration; a real signed Stripe receipt
-        # is still mandatory. No API-key permission or paid flag is changed.
-        c.execute('INSERT INTO pd_integrated_webhook_config VALUES(true,%s,%s,%s,%s,%s)',
-            (binding,manual_id,url,fingerprint,manual_secret))
-        print('INTEGRATED_QA_WEBHOOK_OWNER_CONFIGURED sandbox_only=true receipt_verified=false',flush=True)
-        return manual_id
-    try:endpoints=request('endpoint_list',lambda:client.v1.webhook_endpoints.list({'limit':100}))
-    except RuntimeError as exc:
-        if str(exc)!='sandbox_endpoint_list_HTTP_403':raise
-        endpoints={'data':[]}  # Creation still must be separately authorized by Stripe.
-    if any(e.get('url')==url or e.get('metadata',{}).get('pd_integrated_marker')==label for e in endpoints.get('data',[])):
-        raise RuntimeError('sandbox_endpoint_recovery_required')
-    endpoint=request('endpoint_create',lambda:client.v1.webhook_endpoints.create({'url':url,'enabled_events':['checkout.session.completed','checkout.session.async_payment_succeeded'],
-        'api_version':'2026-11-18.endive','description':'PRIVATE DRIVE single synthetic integrated QA trip',
-        'metadata':{'pd_integrated_marker':label}},options={'idempotency_key':'pd-integrated-webhook:v1:'+label}))
-    if endpoint.get('livemode') is not False or not re.fullmatch(r'whsec_[A-Za-z0-9_]+',endpoint.get('secret','')):raise RuntimeError('sandbox_endpoint_required')
+    # Dashboard registration uses the verified owner's Sandbox session. The
+    # unchanged restricted payment key never creates or updates destinations.
     c.execute('INSERT INTO pd_integrated_webhook_config VALUES(true,%s,%s,%s,%s,%s)',
-        (binding,endpoint['id'],url,fingerprint,endpoint['secret']))
-    print('INTEGRATED_QA_WEBHOOK_CONFIGURED sandbox_only=true',flush=True)
-    return endpoint['id']
+        (binding,manual_id,url,fingerprint,secret_fingerprint))
+    print('INTEGRATED_QA_WEBHOOK_OWNER_CONFIGURED sandbox_only=true receipt_verified=false',flush=True)
+    return manual_id

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS pd_integrated_webhook_config (
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
  account_id text NOT NULL, endpoint_id text NOT NULL UNIQUE,
  endpoint_url text NOT NULL, key_fingerprint text NOT NULL,
- signing_secret text NOT NULL CHECK(signing_secret ~ '^whsec_[A-Za-z0-9_]+$')
+ signing_secret_fingerprint text NOT NULL CHECK(signing_secret_fingerprint ~ '^[0-9a-f]{64}$')
 );
 CREATE TABLE IF NOT EXISTS pd_integrated_orders (
  ui_id bigserial UNIQUE NOT NULL, id uuid PRIMARY KEY, owner bigint NOT NULL,

@@ -33,7 +33,7 @@ account metadata when permitted and rejects the known working account. Without
 account-read scope, it proves continuity by reading this lab's previously paid test
 Checkout and verifying its exact ID, order metadata, amount, currency and test mode.
 Creating a webhook still requires Stripe authorization. Its signing secret is kept
-only in the dedicated QA DB. Neither
+only in protected Render environment settings; the QA DB stores its fingerprint. Neither
 the key nor signing secret is printed. No credential rotation or replacement occurs.
 
 Only a signed `checkout.session.completed` or `checkout.session.async_payment_succeeded`
@@ -80,13 +80,15 @@ Observed on 2026-12-12: `PAYMENT_QA_BOOTSTRAP_BLOCKED sandbox_endpoint_create_HT
 The API key is left unchanged. Account-read and endpoint-inventory permissions are
 not required; the actual endpoint-create denial is not bypassed.
 
-Sandbox identity is not yet verified. The older local CLI profile names
-`acct_1UlZtGAXyceVVRwO`; the available Dashboard session instead names
-PRIVATE DRIVE Mini Payment QA (`acct_1Ulc63CvVfDqN6ba`). Neither this document
-nor the Dashboard title proves which Sandbox the deployed QA key uses.
-First match the paid Checkout Session from the marker-checked QA database to
-its object/event in that Sandbox, or have the key's owner confirm the binding.
-Do not register or change a webhook until that match is proven.
+Verified against the actual marker-checked QA database and Stripe Workbench:
+PRIVATE DRIVE Mini Payment QA (`acct_1Ulc63CvVfDqN6ba`). QA deployment `190afeb`
+logged order `20a8703f-af3d-4381-af73-42ec7254bdf9` and paid Checkout Session
+`cs_test_a0j6S3UJBmJiHqtCcJy4OwEhn4oR0pqd5Hva3tCN1yInpmeSDC17DKgsmL`.
+Workbench event `evt_1UldE0CvVfDqN6baRzqUm9hU` / thin event
+`evt_test_65Vv1BMspfEUaGiNbhw16Vv03PMEJRtChpTpfD4b0ueNg0` names that exact
+Session. Inspector verifies matching order metadata, 11000 EUR minor units,
+paid status and livemode=false. The older local CLI Sandbox ending VRwO is
+not the binding for this deployed QA service and must not be used.
 
 After verification, inspect existing snapshot webhooks for the exact URL before
 creating one in the verified Sandbox, with URL
@@ -95,8 +97,9 @@ and events `checkout.session.completed` and `checkout.session.async_payment_succ
 In this QA service's Environment page, save `PD_PAYMENT_MANUAL_WEBHOOK_ID` (the `we_`
 endpoint ID), `PD_PAYMENT_MANUAL_WEBHOOK_SECRET` (its `whsec_` signing secret), and
 `PD_PAYMENT_INTEGRATED_QA=1`, then deploy. Do not copy secrets into chat or replace
-`PD_PAYMENT_STRIPE_TEST_KEY`. Manual signing values are validated, stored in the
-private QA configuration table and removed from the HTTP child environment.
+`PD_PAYMENT_STRIPE_TEST_KEY`. The secret remains only in protected Render
+environment settings and runtime memory. The private QA configuration table
+stores only endpoint identity and SHA-256 fingerprints, never the secret value.
 
 This setting only binds the handler. It never marks an order paid. A real valid
 Stripe signature, test mode, matching confirmed order/session/amount/currency and

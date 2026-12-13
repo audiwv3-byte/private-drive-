@@ -340,26 +340,33 @@ def register(app, core):
     register_persistent_queue(app, authorized)
     persistent_queue_enabled = persistent_queue_ready()
     from pd_native_pilot_assignment import (
-        dispatcher_assignment_enabled, register_dispatch_assignment,
+        dispatcher_assignment_enabled, dispatcher_list_enabled, register_dispatch_assignment,
     )
     register_dispatch_assignment(app, authorized, valid_csrf, admin_id)
     pilot_assignment_enabled = persistent_queue_enabled and dispatcher_assignment_enabled()
 
     test_sync_enabled = (os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1"
                          and os.environ.get("PD_DISPATCH_TEST_SYNC") == "1")
+    telegram_test_ready = False
     if test_sync_enabled:
-        from pd_dispatch_test_sync import register as register_test_sync
-        register_test_sync(app, authorized, valid_csrf)
+        from pd_dispatch_test_sync import register as register_test_sync, telegram_test_enabled
+        register_test_sync(app, authorized, valid_csrf, csrf=csrf)
+        telegram_test_ready = telegram_test_enabled()
 
     # Unified registry has no write routes and stays disabled until reviewed migration.
     if os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
         from pd_dispatch_accounts import register as register_dispatch_accounts
         register_dispatch_accounts(app, authorized, passwords.connect if passwords else None)
 
+    pilot_intake_available = False
+    if os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
+        from pd_pilot_qa_intake import configured as pilot_intake_configured
+        pilot_intake_available = pilot_intake_configured()
+
     # Separate, fail-closed pilot intake shares the existing dispatcher session.
     if os.environ.get("PD_DISPATCH_STAGING_ONLY") == "1":
         from pd_pilot_qa_intake import register as register_qa_pilots
-        register_qa_pilots(app, authorized)
+        register_qa_pilots(app, authorized, csrf, valid_csrf)
 
     # A distinct, default-off native photo-review page; no linkage to legacy
     # pilot applications and no review/enrollment authority from the browser ID.
@@ -393,13 +400,24 @@ def register(app, core):
         if not re.fullmatch(r"pk\.[A-Za-z0-9_.-]{1,512}", token):
             token = ""
         page = Path(__file__).with_name("pd_dispatcher_mapbox.html").read_text(encoding="utf-8")
+        use_test_queue = test_sync_enabled and (
+            not persistent_queue_enabled or request.args.get("queue") == "test"
+        )
         response = app.make_response(render_template_string(
-            page, mapbox_token=token, test_sync_enabled=test_sync_enabled and not persistent_queue_enabled,
-            persistent_queue_enabled=persistent_queue_enabled,
+            page, mapbox_token=token, test_sync_enabled=use_test_queue,
+            persistent_queue_enabled=persistent_queue_enabled and not use_test_queue,
+            pilot_availability_enabled=dispatcher_list_enabled(),
+            gps_sync_enabled=test_sync_enabled,
+            test_queue_link=url_for("pd_dispatch_map", queue="test")
+                if test_sync_enabled and not use_test_queue else None,
+            telegram_test_enabled=telegram_test_ready,
             analytics_enabled="pd_site_analytics" in app.view_functions,
             pilot_assignment_enabled=pilot_assignment_enabled,
             native_photo_review_enabled=bool(photo_review_database()),
             csrf=csrf() if test_sync_enabled or persistent_queue_enabled else "",
+            pilot_intake_enabled=pilot_intake_available,
+            pilot_add_url="/pilot-registration" if pilot_intake_available else None,
+            staging_registry="dispatch_accounts_state" in app.view_functions,
         ))
         response.headers.update({
             "Cache-Control": "private, no-store",

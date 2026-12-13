@@ -83,6 +83,46 @@ class DispatcherBrowserTests(unittest.TestCase):
                                 json={"test":True}).status_code, 503)
         self.assertEqual(c.get("/dispatch/orders/state").status_code, 401)
 
+    def test_persistent_assignment_and_test_queue_share_authenticated_map(self):
+        cfg = {
+            "PD_DISPATCH_STAGING_ONLY": "1", "PD_DISPATCH_TEST_SYNC": "1",
+            "PD_DISPATCH_PERSISTENT_QUEUE": "1", "PD_NATIVE_PILOT_ASSIGNMENT": "1",
+            "PD_PAYMENT_MODE": "disabled",
+            "PD_DISPATCH_ORDERS_DATABASE_URL": "postgresql://reader@127.0.0.1/private_drive_test",
+            "PD_PILOT_ASSIGNMENT_DATABASE_URL": "postgresql://writer@127.0.0.1/private_drive_test",
+            "PD_DISPATCH_SESSION_SECRET": "synthetic-secret-32-characters-minimum-12345",
+            "PD_DISPATCH_PASSWORD_HASH": generate_password_hash("test-only-password"),
+            "PD_DISPATCH_ADMIN_ID": "999",
+        }
+        app = Flask(__name__)
+        core = SimpleNamespace(ADMIN_IDS=frozenset({999}), is_admin=lambda uid: uid == 999)
+        with patch.dict(os.environ, cfg, clear=True):
+            self.assertTrue(pd_web_dispatcher.register(app, core))
+            directory, store = app.extensions["pd_dispatch_test_sync"]
+            self.addCleanup(directory.cleanup)
+            self.addCleanup(store.close)
+            client = app.test_client()
+            self.assertEqual(client.get("/dispatch/map").status_code, 302)
+            client.get("/dispatch/login")
+            with client.session_transaction() as session:
+                token = session["pd_dispatch_csrf"]
+            self.assertEqual(client.post("/dispatch/login", data={
+                "csrf": token, "password": "test-only-password",
+            }).status_code, 302)
+            page = client.get("/dispatch/map")
+            self.assertEqual(page.status_code, 200)
+            with client.session_transaction() as session:
+                token = session["pd_dispatch_csrf"]
+            self.assertIn(f'name="csrf" value="{token}"'.encode(), page.data)
+            self.assertIn(f'const pilotCsrf="{token}";'.encode(), page.data)
+            self.assertIn(b"refreshAvailablePilots()", page.data)
+            self.assertIn(b'href="/dispatch/map?queue=test"', page.data)
+            test_page = client.get("/dispatch/map?queue=test")
+            self.assertEqual(test_page.status_code, 200)
+            self.assertIn(b"/dispatch/test-sync/state", test_page.data)
+            self.assertNotIn(b"const pilotCsrf=", test_page.data)
+            self.assertEqual(client.post("/dispatch/logout", data={"csrf": token}).status_code, 302)
+
     def test_staging_mobile_pilot_and_order_appear_in_dispatcher(self):
         app, _ = self.make_app(test_sync=True)
         directory, store = app.extensions["pd_dispatch_test_sync"]
@@ -100,8 +140,8 @@ class DispatcherBrowserTests(unittest.TestCase):
             "csrf": csrf, "password": "test-only-password",
         }).status_code, 302)
         setup = dispatcher.get("/dispatch/test-sync")
-        pilot_token, passenger_token = re.findall(rb'value="([a-f0-9]{64})"', setup.data)
-        self.assertNotEqual(pilot_token, passenger_token)
+        pilot_token, second_pilot_token, passenger_token = re.findall(rb'value="([a-f0-9]{64})"', setup.data)
+        self.assertEqual(len({pilot_token, second_pilot_token, passenger_token}), 3)
         pilot = {"Authorization": "Bearer " + pilot_token.decode()}
         passenger = {"Authorization": "Bearer " + passenger_token.decode()}
         with dispatcher.session_transaction() as session:
@@ -118,7 +158,17 @@ class DispatcherBrowserTests(unittest.TestCase):
         self.assertTrue(snapshot["pilot_online"])
         self.assertIsNone(snapshot["pilot_position"])
         position = {"latitude": 54.68725, "longitude": 25.27975}
-        self.assertEqual(mobile.post("/v1/position", headers=passenger, json=position).status_code, 403)
+        self.assertEqual(mobile.post("/v1/position", json=position).status_code, 401)
+        self.assertEqual(mobile.post("/v1/position", headers=passenger, json=position).status_code, 200)
+        shared = dispatcher.get("/dispatch/test-sync/state").json
+        self.assertEqual(shared["passenger_position"], list(position.values()))
+        self.assertIsNone(shared["pilot_position"])
+        self.assertEqual(mobile.get("/dispatch/test-sync/state").status_code, 401)
+        self.assertEqual(mobile.post("/v1/position", headers=passenger, json={
+            "latitude": None, "longitude": None,
+        }).status_code, 200)
+        self.assertIsNone(dispatcher.get("/dispatch/test-sync/state").json["passenger_position"])
+        self.assertEqual(mobile.post("/v1/position", headers=passenger, json=position).status_code, 200)
         self.assertEqual(mobile.post("/v1/position", headers=pilot, json={
             **position, "latitude": 180,
         }).status_code, 400)
@@ -141,12 +191,30 @@ class DispatcherBrowserTests(unittest.TestCase):
             headers=passenger).status_code, 200)
         self.assertEqual(mobile.get(f"/v1/trips/{trip['id']}/messages?after=0",
             headers=pilot).json["messages"], [])
+        chat = f"/dispatch/test-sync/trips/{trip['id']}/messages"
+        outbound = {"text": "Встречаемся у входа", "client_id": "1" * 32}
+        self.assertEqual(mobile.get(chat, headers=pilot).status_code, 401)
+        self.assertEqual(dispatcher.post(chat, data=outbound).status_code, 403)
+        for _ in range(2):
+            self.assertEqual(dispatcher.post(chat, data={**outbound, "csrf": csrf}).status_code, 201)
+        mobile_chat = f"/v1/trips/{trip['id']}/messages"
+        for role in (passenger, pilot):
+            messages = mobile.get(mobile_chat, headers=role).json["messages"]
+            self.assertEqual([(item["role"], item["body"]) for item in messages],
+                             [("dispatcher", outbound["text"])])
+        self.assertEqual(mobile.post(mobile_chat, headers=pilot, json={
+            "text": "Понял", "client_id": "2" * 32,
+        }).status_code, 201)
+        self.assertEqual([item["role"] for item in dispatcher.get(chat).json["messages"]],
+                         ["dispatcher", "pilot"])
         advanced = mobile.post(f"/v1/trips/{trip['id']}/action", headers=pilot,
             json={"action": "advance", "version": 2})
         self.assertEqual(advanced.json["trip"]["status"], "approaching")
         self.assertEqual(dispatcher.get("/dispatch/test-sync/state").json["trips"][0]["status"], "approaching")
-        with patch("pd_dispatch_test_sync.time.monotonic", return_value=store.last_pilot_poll + 16):
-            self.assertFalse(dispatcher.get("/dispatch/test-sync/state").json["pilot_online"])
+        with patch("pd_dispatch_test_sync.time.monotonic", return_value=max(store.last_passenger_fix, store.last_pilot_poll) + 16):
+            last = dispatcher.get("/dispatch/test-sync/state").json
+            self.assertFalse(last["pilot_online"])
+            self.assertIsNone(last["passenger_position"])
 
     def test_disabled_without_secret(self):
         app, active = self.make_app(False)

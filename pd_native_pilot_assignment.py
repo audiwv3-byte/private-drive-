@@ -1,5 +1,6 @@
 """Explicit isolated pilot assignment; no GPS, SMS or payment services."""
 from contextlib import contextmanager
+from urllib.parse import urlsplit
 import json
 import os
 import re
@@ -44,6 +45,23 @@ def dispatcher_assignment_enabled():
     return reader is not None and reader == writer
 
 
+def dispatcher_list_enabled():
+    if dispatcher_assignment_enabled():
+        return True
+    if os.getenv("PD_DISPATCH_STAGING_ONLY") != "1":
+        return False
+    try:
+        url = urlsplit(os.getenv("PD_PILOT_ASSIGNMENT_DATABASE_URL", ""))
+        return (url.scheme in ("postgres", "postgresql")
+                and url.username == "pd_staging_dispatch_list"
+                and url.path == "/private_drive_test"
+                and url.hostname in ("dpg-dc00pubm8hqs7397rblg-a",
+                        "dpg-dc00pubm8hqs7397rblg-a.frankfurt-postgres.render.com")
+                and url.port in (None, 5432) and url.query == "sslmode=require")
+    except ValueError:
+        return False
+
+
 @contextmanager
 def _connect(url):
     import psycopg
@@ -68,7 +86,7 @@ def register_dispatch_assignment(app, authorized, valid_csrf, admin_id, *, clock
     def dispatch_eligible_pilots():
         if not authorized():
             return reply({"error": "unauthorized"}, 401)
-        if not dispatcher_assignment_enabled():
+        if not dispatcher_list_enabled():
             return reply({"error": "assignment_disabled"}, 503)
         try:
             with _connect(os.environ["PD_PILOT_ASSIGNMENT_DATABASE_URL"]) as db:
@@ -120,7 +138,8 @@ def register_dispatch_assignment(app, authorized, valid_csrf, admin_id, *, clock
 
 def make_native_pilot_orders_app(next_app, database_url, *, clock=time.time):
     def app(environ, start_response):
-        if environ.get("PATH_INFO") != "/native-pilot-orders":
+        path = environ.get("PATH_INFO")
+        if path not in ("/native-pilot-orders", "/native-pilot-availability"):
             return next_app(environ, start_response)
 
         def reply(status, data):
@@ -138,7 +157,8 @@ def make_native_pilot_orders_app(next_app, database_url, *, clock=time.time):
                 or os.getenv("PD_DISPATCH_ORDERS_DATABASE_URL") != database_url
                 or _database_target(database_url) is None):
             return reply("503 Service Unavailable", {"error": "assignment_disabled"})
-        if environ.get("REQUEST_METHOD") != "GET":
+        method = environ.get("REQUEST_METHOD")
+        if method not in ("GET", "PATCH"):
             return reply("405 Method Not Allowed", {"error": "method_not_allowed"})
         auth = environ.get("HTTP_AUTHORIZATION", "")
         token = auth[7:] if auth.startswith("Bearer ") else ""
@@ -146,6 +166,69 @@ def make_native_pilot_orders_app(next_app, database_url, *, clock=time.time):
         if not digest or any(c.isspace() for c in token):
             return reply("401 Unauthorized", {"error": "invalid_session"})
         try:
+            if path == "/native-pilot-availability":
+                requested = None
+                if method == "PATCH":
+                    try:
+                        length = int(environ.get("CONTENT_LENGTH", "0"))
+                        if not 0 < length <= 128 or environ.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
+                            raise ValueError()
+                        payload = json.loads(environ["wsgi.input"].read(length))
+                        if not isinstance(payload, dict) or set(payload) != {"online"} or type(payload["online"]) is not bool:
+                            raise ValueError()
+                        requested = payload["online"]
+                    except (ValueError, TypeError, KeyError, AttributeError):
+                        return reply("400 Bad Request", {"error": "invalid_availability"})
+                with _connect(database_url) as db:
+                    result = db.execute(
+                        "SELECT public.pd_native_pilot_availability_state(%s,%s,%s)",
+                        (digest, int(clock()), requested),
+                    ).fetchone()[0]
+                if not isinstance(result, dict):
+                    return reply("503 Service Unavailable", {"error": "storage_unavailable"})
+                if "error" in result:
+                    status = ("401 Unauthorized" if result["error"] == "invalid_session"
+                              else "403 Forbidden" if result["error"] in (
+                                  "pilot_required", "identity_approval_required")
+                              else "503 Service Unavailable")
+                    return reply(status, result)
+                if result.get("payment_mode") != "disabled" or type(result.get("online")) is not bool:
+                    return reply("503 Service Unavailable", {"error": "unsafe_availability"})
+                return reply("200 OK", result)
+            if method == "PATCH":
+                try:
+                    size = int(environ.get("CONTENT_LENGTH", "0"))
+                    if not 0 < size <= 512 or environ.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
+                        raise ValueError()
+                    payload = json.loads(environ["wsgi.input"].read(size))
+                    if not isinstance(payload, dict) or set(payload) != {"order_id", "action"}:
+                        raise ValueError()
+                    from uuid import UUID
+                    order_id = str(UUID(payload["order_id"]))
+                    action = payload["action"]
+                    if action not in {"approach", "start", "stop_start", "stop_end", "finish"}:
+                        raise ValueError()
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    return reply("400 Bad Request", {"error": "invalid_trip_action"})
+                with _connect(database_url) as db:
+                    result = db.execute(
+                        "SELECT public.pd_native_pilot_trip_action(%s,%s,%s,%s)",
+                        (digest, order_id, action, int(clock())),
+                    ).fetchone()[0]
+                if not isinstance(result, dict):
+                    return reply("503 Service Unavailable", {"error": "storage_unavailable"})
+                error = result.get("error")
+                if error:
+                    code = {"invalid_session": "401 Unauthorized",
+                            "pilot_required": "403 Forbidden",
+                            "order_not_found": "404 Not Found",
+                            "invalid_action": "400 Bad Request",
+                            "invalid_transition": "409 Conflict"}.get(error, "503 Service Unavailable")
+                    return reply(code, {"error": error})
+                if result.get("payment_mode") != "disabled" or result.get("status") not in (
+                    "approaching", "underway", "finished"):
+                    return reply("503 Service Unavailable", {"error": "unsafe_state"})
+                return reply("200 OK", result)
             with _connect(database_url) as db:
                 result = db.execute(
                     "SELECT public.pd_native_pilot_order_state(%s,%s)",

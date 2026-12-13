@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'native_orders_api.dart';
+import 'native_pilot_orders.dart';
+import 'pilot_cabin.dart';
 import 'package:flutter/material.dart';
 import 'brand_logo.dart';
 import 'private_drive_bright_backdrop.dart';
@@ -19,11 +22,14 @@ typedef PdSignInBuilder = Widget Function(BuildContext context, String role,
 class PdNativeCabinEntry extends StatefulWidget {
   const PdNativeCabinEntry({super.key, required this.signInBuilder,
     required this.identityApiBuilder, this.logoutApi, this.sessionManager,
-    this.isolatedSyncGatewayBuilder});
+    this.isolatedSyncGatewayBuilder, this.closedInviteOnly = false,
+    this.allowInvitedPilot = false});
   final PdSignInBuilder signInBuilder;
   final PdIdentityApi Function(PdNativeSession session) identityApiBuilder;
   final PdNativeLogoutApi? logoutApi;
   final PdNativeSessionManager? sessionManager;
+  final bool closedInviteOnly;
+  final bool allowInvitedPilot;
   /// Explicit internal QA only. Uses the existing verified phone token,
   /// never a separate manual demo token or an unverified guest session.
   final RemoteTripGateway Function(PdNativeSession session, String cabin)?
@@ -42,6 +48,22 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
   bool _restoring = false;
   Future<void>? _pendingSessionSave;
   PdNativeSession? get _activeSession => _session?.active == true ? _session : null;
+  static const _allowInternalGuest =
+      bool.fromEnvironment('PD_INTERNAL_QA') &&
+      !bool.fromEnvironment('PD_CLOSED_PILOT_INVITE_ENTRY');
+
+  static const _stagePilotAssignments = bool.fromEnvironment(
+    'PD_NATIVE_PILOT_ASSIGNMENT',
+  );
+
+  bool _canOpenPilot(PdNativeSession? session) {
+    if (widget.closedInviteOnly) {
+      return widget.allowInvitedPilot && session?.role == 'pilot';
+    }
+    if (!_stagePilotAssignments) return session?.canPilot == true;
+    return session != null &&
+        const {'pilot', 'pilot_dispatcher'}.contains(session.role);
+  }
   @override
   void initState() {
     super.initState();
@@ -117,8 +139,11 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
         _page = 'photo';
       } else if (role == 'dispatcher') {
         _page = session?.canDispatch == true ? 'dispatcher' : 'signin';
+      } else if (widget.closedInviteOnly && session?.role == 'pilot') {
+        _requestedRole = 'pilot';
+        _page = 'photo';
       } else {
-        _page = session != null || const bool.fromEnvironment('PD_INTERNAL_QA')
+        _page = session != null || _allowInternalGuest
             ? 'passenger' : 'signin';
       }
     });
@@ -127,9 +152,11 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
     bool persist = true, bool restored = false,
   }) {
     if (!mounted || !session.active) return;
+    if (widget.closedInviteOnly && session.role != 'passenger' &&
+        !_canOpenPilot(session)) return;
     if (persist && widget.sessionManager != null) {
-      // Persist only OTP-verified sessions received from the existing
-      // authenticated callback; no guest mode or role picker can write tokens.
+      // Persist only server-authenticated sessions received from this
+      // callback; no guest mode or role picker can write tokens.
       _pendingSessionSave =
           widget.sessionManager!.remember(session).catchError((_) {});
     }
@@ -143,7 +170,12 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
       // Require explicit cabin selection from freshly verified server rights.
       if (restored) {
         _page = 'entry';
-      } else if (_requestedRole == 'pilot' && session.canPilot) {
+      } else if (widget.closedInviteOnly) {
+        // The server's invitation principal, not the chosen screen, decides
+        // the first cabin. A pilot session always starts at the photo gate.
+        _requestedRole = session.role;
+        _page = session.role == 'pilot' ? 'photo' : 'passenger';
+      } else if (_requestedRole == 'pilot' && _canOpenPilot(session)) {
         _page = 'photo';
       } else if (_requestedRole == 'dispatcher' && session.canDispatch) {
         _page = 'dispatcher';
@@ -156,7 +188,7 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
     });
   }
   void _photoApproved() {
-    if (_activeSession?.canPilot != true) return;
+    if (!_canOpenPilot(_activeSession)) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() => _page = 'pilot');
   }
@@ -168,11 +200,27 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
   void dispose() { _expiry?.cancel(); super.dispose(); }
 
   Widget _cabin(String role, PdNativeSession? session) {
+    if (role == 'pilot' && _stagePilotAssignments && session != null) {
+      // _page reaches 'pilot' only after the current photo check, and the
+      // server rechecks the Bearer role/photo on each assignment read.
+      return PilotCabin(
+        key: ValueKey('pilot-assignments-${session.userId}'),
+        assignmentApi: NativePilotOrdersApi(
+          baseUrl: const String.fromEnvironment('PD_NATIVE_AUTH_API_URL'),
+          token: session.token,
+        ),
+        onSignOut: _signOut,
+        onBackToCabinets: _entry,
+      );
+    }
     final cabin = PrivateDriveDemo(
       key: ValueKey('entry-$role-${session?.userId ?? 'guest'}'),
       passengerOnly: role == 'passenger', pilotOnly: role == 'pilot',
       adminOnly: role == 'dispatcher',
       storageScope: session?.userId ?? 'internal-guest',
+      ordersApi: role == 'passenger' && session != null
+          ? NativeOrdersApi(const String.fromEnvironment('PD_NATIVE_AUTH_API_URL'), session.token)
+          : null,
       onSignOut: _signOut, onBackToCabinets: _entry,
     );
     Widget child = PdPermissionsFirstLaunch(child: cabin);
@@ -229,17 +277,17 @@ class _PdNativeCabinEntryState extends State<PdNativeCabinEntry> {
       return PopScope(canPop: false,
         onPopInvokedWithResult: (didPop, result) { if (!didPop) _entry(); },
         child: PdPilotIdentityNoticePage(
-        api: session != null && session.canPilot ? widget.identityApiBuilder(session) : null,
+        api: session != null && _canOpenPilot(session) ? widget.identityApiBuilder(session) : null,
         onBack: _entry,
         onRequestSignIn: _photoSignIn,
         onVerificationApproved: _photoApproved,
         onContinueWithoutVerification: _entry,
       ));
     }
-    if (_page == 'passenger' && (session != null || const bool.fromEnvironment('PD_INTERNAL_QA'))) {
+    if (_page == 'passenger' && (session != null || _allowInternalGuest)) {
       return _cabin('passenger', session);
     }
-    if (_page == 'pilot' && session?.canPilot == true) return _cabin('pilot', session);
+    if (_page == 'pilot' && _canOpenPilot(session)) return _cabin('pilot', session);
     if (_page == 'dispatcher' && session?.canDispatch == true) return _cabin('dispatcher', session);
     return Scaffold(
       appBar: AppBar(title: const Text('PRIVATE DRIVE'), actions: [

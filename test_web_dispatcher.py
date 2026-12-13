@@ -83,6 +83,46 @@ class DispatcherBrowserTests(unittest.TestCase):
                                 json={"test":True}).status_code, 503)
         self.assertEqual(c.get("/dispatch/orders/state").status_code, 401)
 
+    def test_persistent_assignment_and_test_queue_share_authenticated_map(self):
+        cfg = {
+            "PD_DISPATCH_STAGING_ONLY": "1", "PD_DISPATCH_TEST_SYNC": "1",
+            "PD_DISPATCH_PERSISTENT_QUEUE": "1", "PD_NATIVE_PILOT_ASSIGNMENT": "1",
+            "PD_PAYMENT_MODE": "disabled",
+            "PD_DISPATCH_ORDERS_DATABASE_URL": "postgresql://reader@127.0.0.1/private_drive_test",
+            "PD_PILOT_ASSIGNMENT_DATABASE_URL": "postgresql://writer@127.0.0.1/private_drive_test",
+            "PD_DISPATCH_SESSION_SECRET": "synthetic-secret-32-characters-minimum-12345",
+            "PD_DISPATCH_PASSWORD_HASH": generate_password_hash("test-only-password"),
+            "PD_DISPATCH_ADMIN_ID": "999",
+        }
+        app = Flask(__name__)
+        core = SimpleNamespace(ADMIN_IDS=frozenset({999}), is_admin=lambda uid: uid == 999)
+        with patch.dict(os.environ, cfg, clear=True):
+            self.assertTrue(pd_web_dispatcher.register(app, core))
+            directory, store = app.extensions["pd_dispatch_test_sync"]
+            self.addCleanup(directory.cleanup)
+            self.addCleanup(store.close)
+            client = app.test_client()
+            self.assertEqual(client.get("/dispatch/map").status_code, 302)
+            client.get("/dispatch/login")
+            with client.session_transaction() as session:
+                token = session["pd_dispatch_csrf"]
+            self.assertEqual(client.post("/dispatch/login", data={
+                "csrf": token, "password": "test-only-password",
+            }).status_code, 302)
+            page = client.get("/dispatch/map")
+            self.assertEqual(page.status_code, 200)
+            with client.session_transaction() as session:
+                token = session["pd_dispatch_csrf"]
+            self.assertIn(f'name="csrf" value="{token}"'.encode(), page.data)
+            self.assertIn(f'const pilotCsrf="{token}";'.encode(), page.data)
+            self.assertIn(b"refreshAvailablePilots()", page.data)
+            self.assertIn(b'href="/dispatch/map?queue=test"', page.data)
+            test_page = client.get("/dispatch/map?queue=test")
+            self.assertEqual(test_page.status_code, 200)
+            self.assertIn(b"/dispatch/test-sync/state", test_page.data)
+            self.assertNotIn(b"const pilotCsrf=", test_page.data)
+            self.assertEqual(client.post("/dispatch/logout", data={"csrf": token}).status_code, 302)
+
     def test_staging_mobile_pilot_and_order_appear_in_dispatcher(self):
         app, _ = self.make_app(test_sync=True)
         directory, store = app.extensions["pd_dispatch_test_sync"]

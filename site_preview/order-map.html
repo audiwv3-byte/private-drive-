@@ -251,6 +251,30 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
 #pdRoutePrice{margin:7px 0}
 #sheetBody [hidden]{display:none!important}
 #pdStops summary{min-height:44px;box-sizing:border-box;padding:11px 0}
+
+/* Side booking drawer on the existing map; no change to fares or booking logic. */
+#tripDrawerToggle{position:fixed;z-index:1070;inset:auto auto max(18px,env(safe-area-inset-bottom)) 8px;min-height:44px}
+#tripDrawerToggle[aria-expanded=true]{visibility:hidden}
+#tripDrawer{inset:calc(max(8px,env(safe-area-inset-top)) + 56px) auto max(8px,env(safe-area-inset-bottom)) 8px;width:min(326px,calc(100vw - 64px));box-sizing:border-box;max-height:none;transform:none;padding:8px 10px 12px;border-radius:14px;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+#tripDrawer[hidden]{display:none!important}
+@supports(transition-behavior:allow-discrete){
+ #tripDrawer{opacity:1;translate:0;transition:opacity 180ms ease,translate 220ms ease,display 220ms allow-discrete}
+ #tripDrawer[hidden]{opacity:0;translate:-105%}
+ @starting-style{#tripDrawer:not([hidden]){opacity:0;translate:-105%}}
+}
+@media(prefers-reduced-motion:reduce){#tripDrawer{transition:none!important}}
+.pd-trip-drawer-header{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#ffdfab;letter-spacing:.08em}
+#tripDrawerClose{min-width:44px;min-height:44px;padding:0}
+#tripDrawer .pd-booking-drawer-handles{grid-template-columns:1.55fr 1fr}
+#tripDrawer .pd-booking-drawer-handles button{font-size:clamp(11px,3vw,13px);padding:4px;line-height:1.25}
+#tripDrawer .pd-booking-drawer-handles button::before{display:none}
+#tripDrawer .route-fields{position:static;width:auto;transform:none;box-shadow:none;background:transparent;padding:5px 0}
+#tripDrawer .route-fields .field{grid-template-columns:minmax(0,1fr) 68px;gap:4px}
+#tripDrawer .route-fields .field label{grid-column:1/-1}
+#tripDrawer #sheetBody{max-height:none;overflow:visible;padding:0}
+.pd-trip-directions{display:inline-block;margin:4px 0 8px;font-size:13px}
+#map .leaflet-bottom.leaflet-right{bottom:max(6px,env(safe-area-inset-bottom))}
+#pointBar{bottom:calc(10px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
 <div id="map" aria-label="Интерактивная карта Вильнюса"><div id="mapFallback" class="map-fallback">Загрузка карты…</div></div>
@@ -260,6 +284,18 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
   <div class="pd-map-controls"><details class="pd-map-lang"><summary aria-label="Язык страницы"><span class="pd-language-flag" aria-hidden="true"></span><span class="pd-language-current">RU</span><span class="pd-language-chevron" aria-hidden="true">⌄</span></summary><div id="pd-language-options" class="pd-language-options"><button type="button" lang="lt" data-map-lang="lt" aria-label="Lietuviškai" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fdb913" d="M0 0h18v4H0z"/><path fill="#006a44" d="M0 4h18v4H0z"/><path fill="#c1272d" d="M0 8h18v4H0z"/></svg>LT</button><button type="button" lang="en" data-map-lang="en" aria-label="English" aria-pressed="false"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#18356e" d="M0 0h18v12H0z"/><path stroke="#fff" stroke-width="2.5" d="m0 0 18 12M18 0 0 12"/><path stroke="#c8102e" d="m0 0 18 12M18 0 0 12"/><path stroke="#fff" stroke-width="4" d="M9 0v12M0 6h18"/><path stroke="#c8102e" stroke-width="2.2" d="M9 0v12M0 6h18"/></svg>EN</button><button type="button" lang="ru" data-map-lang="ru" aria-label="Русский" aria-pressed="true"><svg viewBox="0 0 18 12" aria-hidden="true"><path fill="#fff" d="M0 0h18v4H0z"/><path fill="#2352a7" d="M0 4h18v4H0z"/><path fill="#d52b1e" d="M0 8h18v4H0z"/></svg>RU</button></div></details></div>
 </div>
 <main><form id="orderForm">
+ <button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button>
+ <div id="pointBar" hidden><p id="pointHint" aria-live="polite"></p><button class="btn" type="button" id="confirmPoint" disabled>Подтвердить точку</button><button class="btn" type="button" id="pointAtCenter">Центр карты</button><button class="btn" type="button" id="cancelPoint">Отмена</button></div>
+ <button type="button" class="btn pd-trip-drawer-toggle" id="tripDrawerToggle" aria-controls="tripDrawer" aria-expanded="true">Поездки</button>
+ <section class="pd-sheet pd-trip-drawer" id="tripDrawer" aria-label="Детали заказа">
+  <header class="pd-trip-drawer-header">
+   <strong>PRIVATE DRIVE</strong>
+   <button type="button" class="btn" id="tripDrawerClose" aria-label="Свернуть меню поездок">✕</button>
+  </header>
+  <div class="pd-booking-drawer-handles" role="group" aria-label="Детали заказа">
+   <button type="button" id="sheetHandle" aria-controls="sheetBody" aria-expanded="false">Предварительный заказ</button>
+   <button type="button" id="transferHandle" aria-controls="sheetBody" aria-expanded="false">Трансфер</button>
+  </div>
  <section class="route-fields" aria-label="Адреса поездки">
   <button type="button" class="pd-route-drawer-toggle" id="routeDrawerToggle" aria-controls="routeDrawerBody" aria-expanded="false">Укажите маршрут</button>
   <div id="routeDrawerBody" hidden>
@@ -270,13 +306,7 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
   <div class="pd-route-locate"><button type="button" class="btn" id="locate">Я на карте</button></div>
   </div>
  </section>
- <button class="btn" type="button" id="mapTheme" hidden aria-label="Переключить дневной или ночной вид карты">Дневная карта</button>
- <div id="pointBar" hidden><p id="pointHint" aria-live="polite"></p><button class="btn" type="button" id="confirmPoint" disabled>Подтвердить точку</button><button class="btn" type="button" id="pointAtCenter">Центр карты</button><button class="btn" type="button" id="cancelPoint">Отмена</button></div>
- <section class="pd-sheet" aria-label="Детали заказа">
-  <div class="pd-booking-drawer-handles" role="group" aria-label="Детали заказа">
-   <button type="button" id="sheetHandle" aria-controls="sheetBody" aria-expanded="false">Предварительный заказ</button>
-   <button type="button" id="transferHandle" aria-controls="sheetBody" aria-expanded="false">Трансфер</button>
-  </div>
+  <a class="pd-trip-directions" href="directions.html">Маршруты по городам</a>
   <p id="status" class="status sheet-status" role="status" aria-live="polite"></p>
   <div id="sheetBody" hidden>
    <h1 id="bookingTitle">Предварительный заказ</h1>
@@ -373,8 +403,18 @@ const bottom=$('sheetBody'),handle=$('sheetHandle'),transfer=$('transferHandle')
 let sheetMode=params.get('mode')==='transfer'||['from','to'].includes(params.get('airport'))?'transfer':params.get('mode')==='preorder'?'preorder':'';
 function currentHandle(){return sheetMode==='transfer'?transfer:handle}
 const routeToggle=$('routeDrawerToggle'),routeDrawer=$('routeDrawerBody'),routePanel=routeToggle.closest('section');
+const tripDrawer=$('tripDrawer'),tripDrawerToggle=$('tripDrawerToggle'),tripDrawerClose=$('tripDrawerClose');
+function tripDrawerOpen(open,moveFocus=false){
+ tripDrawer.hidden=!open;
+ tripDrawerToggle.setAttribute('aria-expanded',String(open));
+ if(moveFocus)(open?tripDrawerClose:tripDrawerToggle).focus({preventScroll:true});
+ if(open)positionSettings();
+}
+tripDrawerToggle.addEventListener('click',()=>{sideOpen(false);tripDrawerOpen(true,true)});
+tripDrawerClose.addEventListener('click',()=>tripDrawerOpen(false,true));
 function positionSettings(){document.documentElement.style.setProperty('--pd-route-settings-top',Math.ceil(routePanel.getBoundingClientRect().bottom+8)+'px')}
 function routeOpen(open){
+ if(open)tripDrawerOpen(true);
  routeDrawer.hidden=!open;
  routeToggle.setAttribute('aria-expanded',String(open));
  positionSettings();
@@ -383,7 +423,7 @@ positionSettings();
 if(typeof ResizeObserver==='function')new ResizeObserver(positionSettings).observe(routePanel);
 window.addEventListener('resize',positionSettings,{passive:true});
 function sheetOpen(open,mode=sheetMode){
- if(open) sideOpen(false);
+ if(open){sideOpen(false);tripDrawerOpen(true)}
  sheetMode=mode;
  bottom.hidden=!open;
  handle.setAttribute('aria-expanded',String(open&&mode!=='transfer'));
@@ -403,7 +443,7 @@ function selectBookingMode(mode){
 function sideOpen(open){
  side.hidden=!open;
  toggle.setAttribute('aria-expanded',String(open));
- if(open){routeOpen(false);sheetOpen(false);$('sideClose').focus()}
+ if(open){tripDrawerOpen(false);$('sideClose').focus()}
 }
 let gestureUntil=0;
 function swipe(element, axis, onSwipe){
@@ -418,11 +458,10 @@ toggle.addEventListener('click',()=>{if(Date.now()>gestureUntil)sideOpen(side.hi
 routeToggle.addEventListener('click',()=>{if(Date.now()>gestureUntil)routeOpen(routeDrawer.hidden)});
 swipe(routeToggle,'y',d=>routeOpen(d>0));
 $('sideClose').addEventListener('click',()=>{if(Date.now()>gestureUntil){sideOpen(false);toggle.focus()}});
-swipe(handle,'y',d=>{if(d<0){if(bottom.hidden||sheetMode!=='preorder')selectBookingMode('preorder')}else sheetOpen(false)});
-swipe(transfer,'y',d=>{if(d<0){if(bottom.hidden||sheetMode!=='transfer')selectBookingMode('transfer')}else sheetOpen(false)});
+swipe(tripDrawerClose,'x',d=>{if(d<0)tripDrawerOpen(false,true)});
 swipe(toggle,'x',d=>{if(d<0)sideOpen(true)});
 swipe($('sideClose'),'x',d=>{if(d>0){sideOpen(false);toggle.focus()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activePick){finishPick();routeOpen(true);return}if(!side.hidden){sideOpen(false);toggle.focus()}else if(!bottom.hidden){sheetOpen(false);currentHandle().focus()}else if(!routeDrawer.hidden){routeOpen(false);routeToggle.focus()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activePick){finishPick();routeOpen(true);return}if(!side.hidden){sideOpen(false);toggle.focus()}else if(!tripDrawer.hidden){tripDrawerOpen(false,true)}}});
 $('orderForm').addEventListener('invalid',e=>{
  if(bottom.contains(e.target))sheetOpen(true);
  if(side.contains(e.target))sideOpen(true);
@@ -445,6 +484,7 @@ warm.addEventListener('click',()=>adjustTemperature(1));
 resetTemperature.addEventListener('click',()=>{chosenTemperature=null;syncTemperature();warm.focus()});
 syncTemperature();
 const preorder=params.get('mode')==='preorder';
+const initialBookingMode=sheetMode;
 let airportDirection=['to','from'].includes(params.get('airport'))?params.get('airport'):null;
 const airportLabel='Аэропорт Вильнюса (VNO)';
 const airportBaseFare=30, meetSignFee=15;
@@ -640,8 +680,7 @@ function startPick(field){
  if(!map||!$('mapFallback').hidden){say('Карта недоступна. Введи адрес вручную.');return}
  finishPick();
  activePick=field;
- routeOpen(false);
- sheetOpen(false);
+ tripDrawerOpen(false);
  sideOpen(false);
  document.body.classList.add('pd-picking');
  $('pointBar').hidden=false;
@@ -1029,6 +1068,11 @@ function setRoundTrip(next){
 $('pdOneWay').addEventListener('click',()=>setRoundTrip(false));
 $('pdReturnTrip').addEventListener('click',()=>setRoundTrip(true));
 
+// Open the existing route and booking controls together in the side drawer.
+if(!musicEntry){
+ routeOpen(true);
+ if(initialBookingMode && bottom.hidden)selectBookingMode(initialBookingMode);
+}
 // Links for driver services start at the pickup address; preserve other entry points.
 if(!airportDirection && ['personal-driver','sober-driver'].includes(params.get('service'))){
  routeOpen(true);

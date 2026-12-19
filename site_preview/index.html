@@ -358,6 +358,15 @@
 .pd-home-showcase .pd-tile::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#100c09e0 0%,#100c0966 46%,#100c0910 85%)}
 .pd-home-showcase .pd-tile strong{position:relative;color:#fff4db;font-family:Georgia,serif;font-size:clamp(1.05rem,2.4vw,1.48rem);text-shadow:0 2px 6px #000;padding:0;line-height:1.12}
 .pd-home-showcase .pd-tile-settings small{position:relative;color:#fff4e3;padding:.45rem 0 0;max-width:22ch;text-shadow:0 1px 5px #000}
+</style><style id="pd-home-full-cover">
+.hero.hero-lux.hero-night > .hero-lux-photo {position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:58% center;aspect-ratio:auto;opacity:1;z-index:-3}
+.hero.hero-lux.hero-night > .hero-lux-shade {opacity:1;z-index:-2;pointer-events:none;background:linear-gradient(90deg,rgba(8,10,12,.76) 0%,rgba(8,10,12,.52) 38%,rgba(8,10,12,.13) 83%),linear-gradient(0deg,rgba(8,10,12,.66),transparent 80%)}
+
+@media(max-width:680px){
+.hero.hero-lux.hero-night > .hero-lux-photo {object-position:90% center}
+.hero.hero-lux.hero-night > .hero-lux-shade {background:linear-gradient(180deg,rgba(8,10,12,.07) 0%,rgba(8,10,12,.39) 24%,rgba(8,10,12,.66) 46%,rgba(8,10,12,.70) 100%)}
+.hero.hero-lux.hero-night .hero-night-layout {min-height:326px;padding-top:104px}
+}
 </style></head>
 <body>
   <header class="top" id="top">

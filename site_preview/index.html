@@ -336,7 +336,21 @@
 .hero.hero-lux.hero-night .pd-empty-home-action .button{min-height:44px;border-radius:10px}
 @media(max-width:680px){.hero.hero-lux.hero-night .pd-empty-home-action .button{max-width:100%}}
 </style>
-</head>
+<style id="pd-home-showcase-css">
+.pd-home-showcase{width:min(1160px,calc(100% - 24px));margin:24px auto 36px;color:#fff4db}
+.pd-home-showcase h2{margin:0 0 14px;font-size:clamp(1.45rem,3vw,2rem)}
+.pd-home-showcase ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0;align-items:stretch}
+.pd-home-showcase li{min-width:0;display:flex}
+.pd-home-showcase .pd-tile{display:flex;flex-direction:column;width:100%;height:100%;padding:0 0 14px;border:1px solid #9a783f;border-radius:14px;background:#1a1714;color:#fff4db;text-decoration:none;overflow:hidden;box-sizing:border-box}
+.pd-home-showcase .pd-tile img{width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;display:block}
+.pd-home-showcase .pd-tile strong{display:block;padding:12px 14px 0;font-size:1.04rem;line-height:1.25;color:#f5d485}
+.pd-home-showcase .pd-tile:focus-visible{outline:2px solid #ffd36b;outline-offset:3px}
+.pd-home-showcase .pd-tile-settings small{display:block;padding:6px 14px 0;font-size:.84rem;line-height:1.35;color:#e3d6bc}
+.pd-home-showcase .pd-preorder-photo{position:relative;display:block;width:100%}
+.pd-home-showcase .pd-preorder-badge{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:34px;height:34px;border:1px solid #c9758;border-radius:8px;background:#1a1714e8;color:#f5d485}
+.pd-home-showcase .pd-preorder-badge svg{width:20px;height:20px}
+@media(max-width:768px){.pd-home-showcase ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pd-home-showcase .pd-tile{padding-bottom:12px}.pd-home-showcase .pd-tile strong{padding:10px 10px 0;font-size:.95rem}.pd-home-showcase .pd-tile-settings small{padding:5px 10px 0;font-size:.8rem}}
+</style></head>
 <body>
   <header class="top" id="top">
     <div class="wrap top-inner">
@@ -357,7 +371,7 @@
   </header>
   <main>
     <section class="hero hero-lux hero-night" aria-labelledby="hero-title">
-      <img class="hero-lux-photo" src="assets/ride-comfort-car-only.webp" width="1600" height="800" alt="" decoding="async" fetchpriority="high">
+      <img class="hero-lux-photo" src="assets/private-drive-vilnius-v2.png" width="1672" height="941" alt="" decoding="async" fetchpriority="high">
       <div class="hero-lux-shade" aria-hidden="true"></div>
       <div class="wrap hero-night-layout">
         <div class="hero-night-intro" id="about">
@@ -369,7 +383,7 @@
         </div>
       </div>
     </section>
-</main>
+<section class="pd-home-showcase" aria-labelledby="pd-home-showcase-title"><h2 id="pd-home-showcase-title">Наши услуги</h2><ul><li><a class="pd-tile" href="order-map.html?mode=preorder&amp;service=sober-driver"><img src="assets/qa-sober-driver.jpg" alt="" decoding="async"><strong>Трезвый водитель</strong></a></li><li><a class="pd-tile" href="order-map.html"><img src="assets/ride-comfort-car-only.webp" alt="" decoding="async"><strong>Такси</strong></a></li><li><a class="pd-tile" href="order-map.html?mode=transfer"><img src="assets/service-airport-runway-rav4.webp" alt="" decoding="async"><strong>Трансфер</strong></a></li><li><a class="pd-tile" href="order-map.html?mode=preorder"><div class="pd-preorder-photo"><img src="assets/pd-showcase-preorder-night.png" alt="" decoding="async"><div class="pd-preorder-badge" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg></div></div><strong>Предзаказ</strong></a></li><li><a class="pd-tile" href="order-map.html?mode=preorder&amp;service=personal-driver"><img src="assets/service-personal-driver-rav4-pd.webp" alt="" decoding="async"><strong>Персональный водитель</strong></a></li><li><a class="pd-tile pd-tile-settings" href="order-map.html?service=music#rideComfort"><img src="assets/ride-comfort.webp" alt="" decoding="async"><strong>Личные настройки</strong><small>Выбери любимую музыку или радиостанцию заранее</small></a></li><li><a class="pd-tile" href="roadside.html"><img src="assets/roadside/spare-wheel.webp" alt="" decoding="async"><strong>Автопомощь</strong></a></li></ul></section></main>
   <footer id="documents" class="home-footer">
     <div class="wrap footer-columns pd-footer-compact">
       <div class="pd-footer-brand"><a href="#top" class="brand"><img src="assets/pd-logo-official.webp" width="52" height="52" alt=""><span>PRIVATE DRIVE</span></a></div>

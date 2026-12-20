@@ -390,7 +390,17 @@
  .hero.hero-lux.hero-night .pd-empty-home-action .button.gold:focus-visible{outline:2px solid #edcc86;outline-offset:3px}
 
  .hero.hero-lux.hero-night > .hero-lux-shade{background:linear-gradient(180deg,rgba(8,10,12,.18) 0%,rgba(8,10,12,.56) 24%,rgba(8,10,12,.66) 46%,rgba(8,10,12,.70) 100%)}
-}</style></head>
+}</style><style id="pd-booking-payment-style">
+#pdBookingPay{position:fixed;inset:0 auto 0 0;margin:0;width:min(320px,86vw);max-width:86vw;height:100dvh;max-height:100dvh;box-sizing:border-box;padding:14px;background:#1a1b1b;color:#f5f0e7;border:0;border-right:1px solid #796543;overflow:auto}
+#pdBookingPay::backdrop{background:#0009}
+#pdBookingPay header{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#pdBookingPay h2,#pdBookingPay a{color:#edcd90}
+#pdBookingPay header form{margin:0}
+#pdBookingPay header button{min-width:44px;min-height:44px;background:#27292e;color:#edcd90;border:1px solid #796543;border-radius:8px;font-size:24px}
+#pdBookingPayOptions{border:0;padding:0;display:grid;gap:6px}
+#pdBookingPayOptions label{min-height:44px;display:flex;align-items:center;gap:10px;background:#27292e;border:1px solid #796543;border-radius:8px;padding:8px 10px;box-sizing:border-box}
+#pdBookingPayOptions input{accent-color:#edcd90;width:18px;height:18px}
+</style></head>
 <body>
   <header class="top" id="top">
     <div class="wrap top-inner">
@@ -412,7 +422,7 @@
   </header>
 <dialog id="pdHomeQaDrawer" aria-label="Меню сайта"><div class="pd-home-drawer-head"><b>Меню</b><form method="dialog"><button aria-label="Закрыть меню" autofocus>×</button></form></div><nav aria-label="Боковое меню">
           <a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a>
-          <a href="directions.html">Направления</a><a href="payments.html">Оплата</a>
+          <a href="directions.html">Направления</a><a href="payments.html" data-pd-pay-open aria-haspopup="dialog">Способы оплаты</a>
           <a href="about.html">О нас</a><a href="contacts.html">Контакты</a>
           <a href="documents.html">Документы</a>
           <a href="order-map.html?mode=preorder">Заказать поездку</a>
@@ -441,5 +451,5 @@
     </div>
     <div class="wrap footer-copyright pd-footer-meta"><span>© 2026 AI Fast Work. Вильнюс</span><a class="pd-footer-cabinet" href="https://wilsonpark.pythonanywhere.com/dispatch/login" aria-label="Кабинет — вход в диспетчерскую">Кабинет</a></div>
   </footer>
-<script src="/assets/site-analytics.js"></script><script id="pdHomeQaMenuScript">(()=>{const b=document.getElementById('pdHomeQaMenu'),d=document.getElementById('pdHomeQaDrawer');b.addEventListener('click',()=>d.showModal());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}else if(e.target.closest('a'))d.close();});matchMedia('(max-width:680px)').addEventListener('change',e=>{if(!e.matches&&d.open)d.close();});})();</script></body>
+<script src="/assets/site-analytics.js"></script><script id="pdHomeQaMenuScript">(()=>{const b=document.getElementById('pdHomeQaMenu'),d=document.getElementById('pdHomeQaDrawer');b.addEventListener('click',()=>d.showModal());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}else if(e.target.closest('a'))d.close();});matchMedia('(max-width:680px)').addEventListener('change',e=>{if(!e.matches&&d.open)d.close();});})();</script><dialog id="pdBookingPay" aria-labelledby="pdBookingPayTitle"><header><h2 id="pdBookingPayTitle">Способы оплаты</h2><form method="dialog"><button type="submit" aria-label="Закрыть способы оплаты" autofocus>×</button></form></header><fieldset id="pdBookingPayOptions" aria-label="Способы оплаты"></fieldset><p role="status" id="pdBookingPayNotice"></p><a id="pdBookingPayLearn" href="payments.html">Об оплате</a></dialog><script src="/pd-booking-payment.js" defer></script></body>
 </html>

@@ -299,6 +299,26 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
  #tripDrawerToggle:focus-visible{outline:2px solid #ffdc93;outline-offset:-4px}
  @media(prefers-reduced-motion:reduce){#tripDrawer,#tripDrawerToggle{transition:none!important}}
 }
+</style><style id="pd-mini-map-drawer-port">
+@media (max-width:680px){
+#tripDrawer{box-sizing:border-box;padding:12px 10px 24px;background:rgba(22,25,24,.73);color:#f5f0e2;border:1px solid #a68a52a8;border-left:0;border-radius:0 16px 16px 0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin}
+#tripDrawerToggle,#tripDrawerToggle[aria-expanded=true]{pointer-events:auto;display:flex;justify-content:center;align-items:center;width:42px;min-height:110px;max-height:410px;margin:0;padding:6px;background:#1a1c1cc4;color:#ebc77f;border:1px solid #9a814e;border-left:0;border-radius:0 10px 10px 0;touch-action:none;user-select:none;cursor:grab}
+#tripDrawerToggle .pd-trip-drawer-caption{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:15px;font-weight:700;letter-spacing:.02em}
+ body #tripDrawer,body #tripDrawerToggle{--pd-trip-width:clamp(0px,68vw,400px)}
+ body #tripDrawerToggle,body #tripDrawerToggle[aria-expanded=true]{height:clamp(110px,56dvh,410px)}
+ #tripDrawer{overscroll-behavior:contain}
+ #tripDrawer .pd-booking-drawer-handles button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+}
+</style><style id="pd-booking-payment-style">
+#pdBookingPay{position:fixed;inset:0 auto 0 0;margin:0;width:min(320px,86vw);max-width:86vw;height:100dvh;max-height:100dvh;box-sizing:border-box;padding:14px;background:#1a1b1b;color:#f5f0e7;border:0;border-right:1px solid #796543;overflow:auto}
+#pdBookingPay::backdrop{background:#0009}
+#pdBookingPay header{display:flex;align-items:center;gap:6px;justify-content:space-between}
+#pdBookingPay h2,#pdBookingPay a{color:#edcd90}
+#pdBookingPay header form{margin:0}
+#pdBookingPay header button{min-width:44px;min-height:44px;background:#27292e;color:#edcd90;border:1px solid #796543;border-radius:8px;font-size:24px}
+#pdBookingPayOptions{border:0;padding:0;display:grid;gap:6px}
+#pdBookingPayOptions label{min-height:44px;display:flex;align-items:center;gap:10px;background:#27292e;border:1px solid #796543;border-radius:8px;padding:8px 10px;box-sizing:border-box}
+#pdBookingPayOptions input{accent-color:#edcd90;width:18px;height:18px}
 </style></head>
 <body>
 <div id="map" aria-label="Интерактивная карта Вильнюса"><div id="mapFallback" class="map-fallback">Загрузка карты…</div></div>
@@ -368,7 +388,7 @@ body.pd-picking #map{cursor:crosshair}.pd-side [hidden],#sheetBody[hidden],#side
    <p class="note">Дата и время указаны по Вильнюсу.</p>
    <button type="button" class="btn" id="verifyAddresses" hidden>Проверить адреса</button>
    <p class="note" id="addressCheckHint" hidden>Уточни оба адреса, затем нажми «Проверить адреса».</p>
-   <button type="submit" class="btn main">Открыть заявку в Telegram</button>
+   <button type="button" class="btn" data-pd-pay-open data-pd-pay-summary aria-haspopup="dialog">Способы оплаты</button><button type="submit" class="btn main">Открыть заявку в Telegram</button>
    <p class="note">Заявка не подтверждается и не отправляется автоматически. Проверь текст в Telegram перед отправкой.</p>
   </div>
  </section>
@@ -462,8 +482,8 @@ const tripDrawer=$('tripDrawer'),tripDrawerToggle=$('tripDrawerToggle'),tripDraw
   const g=tripGesture;if(!g||g.id!==e.pointerId)return;
   const dx=e.clientX-g.x,dy=e.clientY-g.y;
   if(!g.active){
-   if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){tripGesture=null;return}
-   if(Math.abs(dx)<9)return;
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){tripGesture=null;return}
+   if(Math.abs(dx)<9||Math.abs(dx)<=Math.abs(dy)*1.25)return;
    if(g.fromOpen&&dx>0||!g.fromOpen&&dx<0){tripGesture=null;return}
    g.active=true;document.body.classList.add('pd-trip-drag');
    g.width=tripDrawer.getBoundingClientRect().width||innerWidth*.68;
@@ -476,7 +496,7 @@ const tripDrawer=$('tripDrawer'),tripDrawerToggle=$('tripDrawerToggle'),tripDraw
   const g=tripGesture;if(!g||(e&&g.id!==e.pointerId))return;tripGesture=null;
   if(!g.active)return;
   tripIgnoreClickUntil=performance.now()+400;
-  const dx=g.last-g.x,threshold=Math.min(58,g.width*.23);
+  const dx=g.last-g.x,threshold=Math.min(56,g.width*.23);
   document.body.classList.remove('pd-trip-drag');
   document.body.style.removeProperty('--pd-trip-preview');
   if(!cancel)chooseTripDrawer(g.fromOpen?dx>=-threshold:dx>threshold,false);
@@ -1060,6 +1080,7 @@ $('orderForm').addEventListener('submit',async e=>{
   radio?'Радиостанция: '+radio:'',
   music?'Любимый трек: '+music:'',
   climateChoice?'Климат в салоне: '+climateChoice:'',
+  window.pdBookingPayment?.draftLine()||'',
   comment?'Пожелания: '+comment:''
  ].filter(Boolean).join('\n');
  // Telegram public username deep link: opens the intended chat with a prefilled, unsent draft.
@@ -1215,4 +1236,4 @@ const specified=new URL(location.href).searchParams.get('lang');
 select(supported.includes(specified)?specified:supported.includes(saved)?saved:'ru');
 const observer=new MutationObserver(draw);
 for(const root of roots.filter(x=>x.id!=='map'))observer.observe(root,{childList:true,subtree:true,characterData:true});
-})();</script></body></html>
+})();</script><dialog id="pdBookingPay" aria-labelledby="pdBookingPayTitle"><header><h2 id="pdBookingPayTitle">Способы оплаты</h2><form method="dialog"><button type="submit" aria-label="Закрыть способы оплаты" autofocus>×</button></form></header><fieldset id="pdBookingPayOptions" aria-label="Способы оплаты"></fieldset><p role="status" id="pdBookingPayNotice"></p><a id="pdBookingPayLearn" href="payments.html">Об оплате</a></dialog><script src="/pd-booking-payment.js" defer></script></body></html>

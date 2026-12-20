@@ -367,13 +367,31 @@
 .hero.hero-lux.hero-night > .hero-lux-shade {background:linear-gradient(180deg,rgba(8,10,12,.07) 0%,rgba(8,10,12,.39) 24%,rgba(8,10,12,.66) 46%,rgba(8,10,12,.70) 100%)}
 .hero.hero-lux.hero-night .hero-night-layout {min-height:326px;padding-top:104px}
 }
-</style></head>
+</style><style id="pdHomeQaMobile">
+#pdHomeQaMenu{display:none}
+#pdHomeQaDrawer:not([open]){display:none}
+@media(max-width:680px){
+ #top .top-inner{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:8px;padding-block:9px}
+ #top .top-inner>.mobile-menu,#top .top-inner>.header-actions,#top .top-inner>nav{display:none}
+ #pdHomeQaMenu{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #886737;border-radius:10px;background:#21180f;color:#efd09a;font-size:1.3rem;cursor:pointer}
+ #pdHomeQaDrawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(320px,82vw);max-width:82vw;height:100dvh;max-height:100dvh;box-sizing:border-box;border:0;border-right:1px solid #a87c45;background:#15110f;color:#efd09a;padding:14px;overflow:auto}
+ #pdHomeQaDrawer::backdrop{background:#0009} @media(prefers-reduced-motion:no-preference){#pdHomeQaDrawer[open]{animation:pdHomeDrawerIn .2s ease-out both}@keyframes pdHomeDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}}
+ #pdHomeQaDrawer .pd-home-drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+ #pdHomeQaDrawer button{min-width:44px;min-height:44px;border:1px solid #886737;border-radius:8px;color:#efd09a;background:#21180f;font-size:1.35rem}
+ #pdHomeQaDrawer nav{display:grid;grid-template-columns:1fr;gap:6px;max-width:none}
+ #pdHomeQaDrawer nav a{display:flex;align-items:center;min-height:44px;padding:8px 11px;text-align:left;border:1px solid #685030;border-radius:8px;background:#221a11;color:#faf0df;text-decoration:none}
+ #pdHomeQaDrawer .pd-home-drawer-extra{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #pdHomeQaDrawer .header-tips svg{display:none}
+ .hero.hero-lux.hero-night .hero-night-intro{position:relative;top:-46px}
+ .hero.hero-lux.hero-night > .hero-lux-shade{background:linear-gradient(180deg,rgba(8,10,12,.18) 0%,rgba(8,10,12,.56) 24%,rgba(8,10,12,.66) 46%,rgba(8,10,12,.70) 100%)}
+}</style></head>
 <body>
   <header class="top" id="top">
     <div class="wrap top-inner">
       <a class="brand" href="#top" aria-label="PRIVATE DRIVE — главная"><img src="assets/pd-logo-official.webp" width="52" height="52" alt="Логотип PRIVATE DRIVE"><span>PRIVATE DRIVE</span></a>
       <nav aria-label="Основное меню"><a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a><a href="directions.html">Направления</a><a href="payments.html">Оплата</a><a href="about.html">О нас</a><a href="contacts.html">Контакты</a></nav>
       <div class="header-actions"><a class="pd-lang" href="lt.html" lang="lt" hreflang="lt" aria-label="Lietuviškai">LT</a><a class="button header-tips" href="payments.html?purpose=tips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm13 1h2a2 2 0 0 1 0 4h-2M2 22h19M8 7c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></svg>Чаевые</a></div>
+      <button id="pdHomeQaMenu" type="button" aria-haspopup="dialog" aria-controls="pdHomeQaDrawer" aria-label="Открыть меню сайта"><span aria-hidden="true">☰</span></button>
       <details class="mobile-menu">
         <summary aria-label="Открыть меню сайта"><span class="mobile-menu-icon" aria-hidden="true">☰</span> Меню</summary>
         <nav aria-label="Мобильное меню">
@@ -386,6 +404,13 @@
       </details>
     </div>
   </header>
+<dialog id="pdHomeQaDrawer" aria-label="Меню сайта"><div class="pd-home-drawer-head"><b>Меню</b><form method="dialog"><button aria-label="Закрыть меню" autofocus>×</button></form></div><nav aria-label="Боковое меню">
+          <a href="#top">Главная</a><a href="services.html">Услуги</a><a href="roadside.html">Автопомощь</a>
+          <a href="directions.html">Направления</a><a href="payments.html">Оплата</a>
+          <a href="about.html">О нас</a><a href="contacts.html">Контакты</a>
+          <a href="documents.html">Документы</a>
+          <a href="order-map.html?mode=preorder">Заказать поездку</a>
+        <div class="pd-home-drawer-extra"><a class="pd-lang" href="lt.html" lang="lt" hreflang="lt" aria-label="Lietuviškai">LT</a><a class="button header-tips" href="payments.html?purpose=tips"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h13v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm13 1h2a2 2 0 0 1 0 4h-2M2 22h19M8 7c-3-3 3-3 0-6m5 6c-3-3 3-3 0-6"/></svg>Чаевые</a></div></nav></dialog>
   <main>
     <section class="hero hero-lux hero-night" aria-labelledby="hero-title">
       <img class="hero-lux-photo" src="assets/private-drive-vilnius-tower-light.png" width="1671" height="941" alt="" decoding="async" fetchpriority="high">
@@ -410,5 +435,5 @@
     </div>
     <div class="wrap footer-copyright pd-footer-meta"><span>© 2026 AI Fast Work. Вильнюс</span><a class="pd-footer-cabinet" href="https://wilsonpark.pythonanywhere.com/dispatch/login" aria-label="Кабинет — вход в диспетчерскую">Кабинет</a></div>
   </footer>
-<script src="/assets/site-analytics.js"></script></body>
+<script src="/assets/site-analytics.js"></script><script id="pdHomeQaMenuScript">(()=>{const b=document.getElementById('pdHomeQaMenu'),d=document.getElementById('pdHomeQaDrawer');b.addEventListener('click',()=>d.showModal());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}else if(e.target.closest('a'))d.close();});matchMedia('(max-width:680px)').addEventListener('change',e=>{if(!e.matches&&d.open)d.close();});})();</script></body>
 </html>

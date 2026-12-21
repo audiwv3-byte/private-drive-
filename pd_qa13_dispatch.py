@@ -2,10 +2,10 @@
 import hmac,os,re,json,urllib.request
 from flask import Flask,request,abort
 app=Flask(__name__,static_folder=None)
-host=os.environ['QA13_SITE']
+feed_host=os.environ['QA13_SITE']
 reader=os.environ['QA13_READ']
 viewer=os.environ['QA13_VIEW']
-if (not re.fullmatch(r'pd13-site-[a-z0-9-]+\.onrender\.com',host) or reader==viewer
+if (not re.fullmatch(r'pd13-site-[a-z0-9-]+\.onrender\.com',feed_host) or reader==viewer
     or not all(re.fullmatch('[a-f0-9]{64}',k) for k in (reader,viewer))):
     raise RuntimeError("Invalid QA settings")
 
@@ -27,8 +27,8 @@ def read():
         return {'error':'feed_unavailable'},503,{'Cache-Control':'no-store'}
 
 def load_rows():
-    req=urllib.request.Request('https://'+host+'/qa/feed',headers={'Authorization':'Bearer '+reader})
-    with urllib.request.build_opener(NoRedirect).open(req,timeout=30) as res:
+    req=urllib.request.Request('https://'+feed_host+'/qa/feed',headers={'Authorization':'Bearer '+reader})
+    with urllib.request.build_opener(NoRedirect).open(req,timeout=16) as res:
         rows=json.loads(res.read(65536))['orders']
     fields='uuid id origin destination trip_date trip_time source status preference'.split()
     return [{k:r[k] for k in fields} for r in rows if r['status']=='Новая']

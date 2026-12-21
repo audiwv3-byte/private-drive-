@@ -69,4 +69,33 @@ jobs:
           if status != 200 or hashlib.sha256(result).hexdigest() != expected:
               raise SystemExit('Remote content mismatch or unreadable. No overwrite.')
           print('Archive verified. No changes to WSGI or database.')
+          import io, json, zipfile
+          status, web = call('webapps/wilsonpark.pythonanywhere.com/')
+          if status == 200:
+              settings = json.loads(web)
+              print('Web app Python 3.13:', str(settings.get('python_version')) in ('3.13','python313','313'))
+              print('Web app virtualenv unset:', not settings.get('virtualenv_path'))
+          else:
+              print('Web app metadata HTTP',status)
+          with zipfile.ZipFile(io.BytesIO(data)) as archive:
+              names = ('pd_booking.py','pd_booking_oidc.py','booking.html')
+              if sorted(archive.namelist()) != sorted(names):
+                  raise SystemExit('Wrong archive structure')
+              for name in names:
+                  content = archive.read(name)
+                  if name.endswith('.py'):
+                      compile(content, name, 'exec')
+                  target = 'files/path/home/wilsonpark/PD_Booking_' + expected[:16] + '/' + name
+                  status, previous = call(target)
+                  if status == 404:
+                      boundary = secrets.token_hex(24)
+                      head = '--' + boundary + '\r\nContent-Disposition: form-data; name="content"; filename="' + name + '"\r\nContent-Type: application/octet-stream\r\n\r\n'
+                      payload = head.encode() + content + ('\r\n--' + boundary + '--\r\n').encode()
+                      status, _ = call(target, payload, 'multipart/form-data; boundary=' + boundary)
+                      if status not in (200, 201):
+                          raise SystemExit('File staging failed HTTP %d' % status)
+                      status, previous = call(target)
+                  if status != 200 or previous != content:
+                      raise SystemExit('File differs or unavailable HTTP %d' % status)
+                  print('Verified ' + name)
           PY

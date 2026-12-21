@@ -84,8 +84,12 @@ jobs:
               setup = pathlib.Path('booking-release/setup_booking.py').read_bytes()
               if hashlib.sha256(setup).hexdigest() != '0393b30ed76b4460274e6943e2ebad4e8b56101c1baa6334a96228a22b9806be':
                   raise SystemExit('Setup file mismatch')
-              for name in (*names, 'setup_booking.py'):
-                  content = setup if name == 'setup_booking.py' else archive.read(name)
+              prompt = b"cid=input('Login Widget Client ID: ').strip()"
+              if setup.count(prompt) != 1:
+                  raise SystemExit('Unknown setup version')
+              setup = setup.replace(prompt, b"cid='8957397197'")
+              for name in (*names, 'login.py'):
+                  content = setup if name == 'login.py' else archive.read(name)
                   if name.endswith('.py'):
                       compile(content, name, 'exec')
                   target = 'files/path/home/wilsonpark/PD_Booking_' + expected[:16] + '/' + name

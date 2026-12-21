@@ -1,0 +1,72 @@
+name: Verify and stage booking archive
+on:
+  push:
+    branches: [ops/booking-upload-20261221]
+    paths:
+      - .github/workflows/pd-booking-upload.yml
+      - booking-release/PD_Booking_Server.zip
+permissions:
+  contents: read
+concurrency: pd-booking-stage
+jobs:
+  stage:
+    if: github.repository == 'audiwv3-byte/private-drive-' && github.ref == 'refs/heads/ops/booking-upload-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: booking-release
+      - name: Verify access and stage only the approved archive
+        env:
+          PA_TOKEN: ${{ secrets.PYTHONANYWHERE_API_TOKEN }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, os, pathlib, secrets, urllib.request, urllib.error
+          token = os.environ.pop('PA_TOKEN', '')
+          if not token:
+              raise SystemExit('PythonAnywhere API token is missing')
+          root = 'https://www.pythonanywhere.com/api/v0/user/wilsonpark/'
+          expected = '43c6ec7a57996b2c228df94d3e0be2ad9ce590b368f9e783d131070956c96893'
+          remote = 'files/path/home/wilsonpark/PD_Booking_Server_' + expected[:16] + '.zip'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = urllib.request.build_opener(NoRedirect())
+          def call(path, body=None, content_type=None):
+              req = urllib.request.Request(root + path, data=body)
+              req.add_header('Authorization', 'Token ' + token)
+              if content_type:
+                  req.add_header('Content-Type', content_type)
+              try:
+                  with client.open(req, timeout=25) as res:
+                      return res.status, res.read(100000)
+              except urllib.error.HTTPError as error:
+                  return error.code, b''
+          status, _ = call('cpu/')
+          if status != 200:
+              raise SystemExit('API check failed HTTP %d' % status)
+          print('API access verified')
+          local = pathlib.Path('booking-release/PD_Booking_Server.zip')
+          if not local.exists():
+              print('Preflight only. No upload.')
+              raise SystemExit(0)
+          if local.is_symlink() or not local.is_file():
+              raise SystemExit('Invalid file type')
+          data = local.read_bytes()
+          if hashlib.sha256(data).hexdigest() != expected:
+              raise SystemExit('Unexpected archive')
+          status, result = call(remote)
+          if status == 404:
+              boundary = secrets.token_hex(24)
+              head = '--' + boundary + '\r\nContent-Disposition: form-data; name="content"; filename="PD_Booking_Server.zip"\r\nContent-Type: application/zip\r\n\r\n'
+              payload = head.encode() + data + ('\r\n--' + boundary + '--\r\n').encode()
+              status, _ = call(remote, payload, 'multipart/form-data; boundary=' + boundary)
+              if status not in (200, 201):
+                  raise SystemExit('Upload failed HTTP %d' % status)
+              status, result = call(remote)
+          if status != 200 or hashlib.sha256(result).hexdigest() != expected:
+              raise SystemExit('Remote content mismatch or unreadable. No overwrite.')
+          print('Archive verified. No changes to WSGI or database.')
+          PY
